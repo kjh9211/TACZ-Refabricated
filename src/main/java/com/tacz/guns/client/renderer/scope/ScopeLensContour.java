@@ -9,7 +9,7 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
@@ -36,16 +36,16 @@ final class ScopeLensContour {
         CoreShaderRegistrationCallback.EVENT.register(ctx -> {
             try {
                 ctx.register(
-                        ResourceLocation.fromNamespaceAndPath(GunMod.MOD_ID, "scope_lens_mask"),
+                        Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "scope_lens_mask"),
                         DefaultVertexFormat.POSITION,
                         instance -> maskShader = instance
                 );
                 ctx.register(
-                        ResourceLocation.fromNamespaceAndPath(GunMod.MOD_ID, "scope_lens_seed"), DefaultVertexFormat.POSITION,
+                        Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "scope_lens_seed"), DefaultVertexFormat.POSITION,
                         instance -> seedShader = instance
                 );
                 ctx.register(
-                        ResourceLocation.fromNamespaceAndPath(GunMod.MOD_ID, "scope_lens_distance"), DefaultVertexFormat.POSITION,
+                        Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "scope_lens_distance"), DefaultVertexFormat.POSITION,
                         instance -> distanceShader = instance
                 );
             } catch (IOException exception) {

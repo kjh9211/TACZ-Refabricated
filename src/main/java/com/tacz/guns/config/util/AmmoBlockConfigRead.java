@@ -4,7 +4,7 @@ import com.tacz.guns.GunMod;
 import com.tacz.guns.config.common.AmmoConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,7 +41,7 @@ public final class AmmoBlockConfigRead {
             String value = entry.trim();
             boolean isTag = value.startsWith("#");
             String name = isTag ? value.substring(1) : value;
-            ResourceLocation id = name.isEmpty() ? null : ResourceLocation.tryParse(name);
+            Identifier id = name.isEmpty() ? null : Identifier.tryParse(name);
             if (id == null) {
                 GunMod.LOGGER.warn("Ignoring invalid block ID or tag '{}' in ammo.{}", entry, configName);
                 continue;

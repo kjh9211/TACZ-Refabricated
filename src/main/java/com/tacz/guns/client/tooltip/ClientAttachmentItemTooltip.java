@@ -19,7 +19,7 @@ import com.tacz.guns.util.VirtualOemAttachment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -27,7 +27,7 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.Nullable;
@@ -40,8 +40,8 @@ import java.util.concurrent.TimeUnit;
 
 public class ClientAttachmentItemTooltip implements ClientTooltipComponent {
     private static final String BUILTIN_ATTACHMENT_TOOLTIP_KEY = "tooltip.tacz.attachment.builtin";
-    private static final Cache<ResourceLocation, List<ItemStack>> CACHE = CacheBuilder.newBuilder().expireAfterAccess(5, TimeUnit.SECONDS).build();
-    private final ResourceLocation attachmentId;
+    private static final Cache<Identifier, List<ItemStack>> CACHE = CacheBuilder.newBuilder().expireAfterAccess(5, TimeUnit.SECONDS).build();
+    private final Identifier attachmentId;
     private final List<Component> components = Lists.newArrayList();
     private final MutableComponent tips = Component.translatable("tooltip.tacz.attachment.yaw.shift");
     private final MutableComponent support = Component.translatable("tooltip.tacz.attachment.yaw.support");
@@ -64,10 +64,10 @@ public class ClientAttachmentItemTooltip implements ClientTooltipComponent {
         }
     }
 
-    private static List<ItemStack> getAllAllowGuns(List<ItemStack> output, ResourceLocation attachmentId) {
+    private static List<ItemStack> getAllAllowGuns(List<ItemStack> output, Identifier attachmentId) {
         ItemStack attachment = AttachmentItemBuilder.create().setId(attachmentId).build();
         TimelessAPI.getAllCommonGunIndex().forEach(entry -> {
-            ResourceLocation gunId = entry.getKey();
+            Identifier gunId = entry.getKey();
             ItemStack gun = GunItemBuilder.create().setId(gunId).build(Minecraft.getInstance().level.registryAccess());
             if (!(gun.getItem() instanceof IGun iGun)) {
                 return;
@@ -125,7 +125,7 @@ public class ClientAttachmentItemTooltip implements ClientTooltipComponent {
     }
 
     @Override
-    public void renderImage(Font font, int mouseX, int mouseY, GuiGraphics gui) {
+    public void renderImage(Font font, int mouseX, int mouseY, GuiGraphicsExtractor gui) {
         if (!Screen.hasShiftDown()) {
             return;
         }

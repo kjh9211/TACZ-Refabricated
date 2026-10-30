@@ -19,9 +19,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallbac
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -61,7 +61,7 @@ public class ScopeThermalRenderer {
         CoreShaderRegistrationCallback.EVENT.register(ctx -> {
             try {
                 ctx.register(
-                        ResourceLocation.fromNamespaceAndPath(GunMod.MOD_ID, "scope_thermal_mask"),
+                        Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "scope_thermal_mask"),
                         DefaultVertexFormat.POSITION_TEX_COLOR,
                         instance -> shader = instance
                 );

@@ -5,7 +5,7 @@ import com.tacz.guns.init.ModBlocks;
 import com.tacz.guns.inventory.AmmoStorageInventory;
 import com.tacz.guns.inventory.AmmoStorageMenu;
 import com.tacz.guns.util.AmmoStorageHelper;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SidedStorageBlockEntity;
@@ -15,7 +15,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -29,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class AmmoStorageBlockEntity extends BlockEntity implements ExtendedScreenHandlerFactory<BlockPos>, SidedStorageBlockEntity {
+public class AmmoStorageBlockEntity extends BlockEntity implements ExtendedMenuProvider<BlockPos>, SidedStorageBlockEntity {
     public static final BlockEntityType<AmmoStorageBlockEntity> TYPE = BlockEntityType.Builder.of(AmmoStorageBlockEntity::new,
             ModBlocks.AMMO_STORAGE, ModBlocks.AMMO_STORAGE_GOLD, ModBlocks.AMMO_STORAGE_DIAMOND).build(null);
     public static final int MAX_AMMO_TYPES = 27;
@@ -49,7 +49,7 @@ public class AmmoStorageBlockEntity extends BlockEntity implements ExtendedScree
         return inventory.extract(sample, count, simulate);
     }
 
-    public ItemStack extractAmmo(ResourceLocation ammoId, int count, boolean simulate) {
+    public ItemStack extractAmmo(Identifier ammoId, int count, boolean simulate) {
         for (AmmoStorageInventory.Content content : inventory.getContents()) {
             if (ammoId.equals(AmmoStorageHelper.getAmmoId(content.sample()))) {
                 // Never combine differently tagged ammo into one returned ItemStack.

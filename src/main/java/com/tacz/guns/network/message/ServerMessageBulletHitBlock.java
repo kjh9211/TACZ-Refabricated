@@ -11,12 +11,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
 public class ServerMessageBulletHitBlock implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<ServerMessageBulletHitBlock> TYPE =
-            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("tacz", "server_message_bullet_hit_block"));
+            new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("tacz", "server_message_bullet_hit_block"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ServerMessageBulletHitBlock> STREAM_CODEC =
             StreamCodec.of((buf, message) -> encode(message, buf), ServerMessageBulletHitBlock::decode);
 

@@ -2,7 +2,7 @@ package com.tacz.guns.resource;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.AbstractPackResources;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
@@ -50,7 +50,7 @@ public class DelegatingPackResources extends AbstractPackResources implements Pa
 
     @Override
     public void listResources(PackType type, String resourceNamespace, String paths, ResourceOutput resourceOutput) {
-        Set<ResourceLocation> seen = new HashSet<>();
+        Set<Identifier> seen = new HashSet<>();
         for (PackResources delegate : this.delegates)
             delegate.listResources(type, resourceNamespace, paths, (id, supplier) -> {
                 if (seen.add(id)) resourceOutput.accept(id, supplier);
@@ -77,7 +77,7 @@ public class DelegatingPackResources extends AbstractPackResources implements Pa
 
     @Nullable
     @Override
-    public IoSupplier<InputStream> getResource(PackType type, ResourceLocation location) {
+    public IoSupplier<InputStream> getResource(PackType type, Identifier location) {
         for (PackResources pack : getCandidatePacks(type, location)) {
             IoSupplier<InputStream> ioSupplier = pack.getResource(type, location);
             if (ioSupplier != null)
@@ -92,7 +92,7 @@ public class DelegatingPackResources extends AbstractPackResources implements Pa
         return delegates;
     }
 
-    private List<PackResources> getCandidatePacks(PackType type, ResourceLocation location) {
+    private List<PackResources> getCandidatePacks(PackType type, Identifier location) {
         Map<String, List<PackResources>> map = type == PackType.CLIENT_RESOURCES ? namespacesAssets : namespacesData;
         List<PackResources> packsWithNamespace = map.get(location.getNamespace());
         return packsWithNamespace == null ? Collections.emptyList() : packsWithNamespace;

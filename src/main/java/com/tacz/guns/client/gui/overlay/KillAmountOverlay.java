@@ -8,7 +8,7 @@ import com.tacz.guns.config.client.RenderConfig;
 import com.tacz.guns.util.time.GunTime;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -22,7 +22,7 @@ public class KillAmountOverlay implements LayeredDraw.Layer {
     public static final KillAmountOverlay INSTANCE = new KillAmountOverlay();
 
     @Override
-    public void render(GuiGraphics graphics, @NotNull DeltaTracker deltaTracker) {
+    public void render(GuiGraphicsExtractor graphics, @NotNull DeltaTracker deltaTracker) {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
 

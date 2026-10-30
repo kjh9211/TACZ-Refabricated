@@ -9,8 +9,8 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 
 @Environment(EnvType.CLIENT)
 public final class GunPegboardColors {
@@ -22,13 +22,13 @@ public final class GunPegboardColors {
 
     public static void itemColors() {
         ColorProviderRegistry.ITEM.register((stack, tint) -> GunPegboardItem.hasCustomColor(stack)
-                ? FastColor.ARGB32.opaque(GunPegboardItem.getColor(stack)) : -1, ModItems.GUN_PEGBOARD, ModItems.GLOW_GUN_PEGBOARD);
+                ? ARGB.opaque(GunPegboardItem.getColor(stack)) : -1, ModItems.GUN_PEGBOARD, ModItems.GLOW_GUN_PEGBOARD);
     }
 
     public static void setup() {
-        ItemProperties.register(ModItems.GUN_PEGBOARD, ResourceLocation.fromNamespaceAndPath(GunMod.MOD_ID, "dyed"),
+        ItemProperties.register(ModItems.GUN_PEGBOARD, Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "dyed"),
                 (stack, level, entity, seed) -> GunPegboardItem.hasCustomColor(stack) ? 1 : 0);
-        ItemProperties.register(ModItems.GLOW_GUN_PEGBOARD, ResourceLocation.fromNamespaceAndPath(GunMod.MOD_ID, "dyed"),
+        ItemProperties.register(ModItems.GLOW_GUN_PEGBOARD, Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "dyed"),
                 (stack, level, entity, seed) -> GunPegboardItem.hasCustomColor(stack) ? 1 : 0);
     }
 }

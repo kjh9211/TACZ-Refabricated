@@ -6,7 +6,7 @@ import com.tacz.guns.compat.immediatelyfast.ImmediatelyFastCompat;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,17 +19,17 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Mixin(Gui.class)
 public class GuiMixin {
     @Inject(method = "renderSlot", at = @At("HEAD"))
-    private void tacz$renderHotbarItemPre(GuiGraphics guiGraphics, int x, int y, DeltaTracker deltaTracker, Player player, ItemStack stack, int seed, CallbackInfo ci) {
+    private void tacz$renderHotbarItemPre(GuiGraphicsExtractor guiGraphics, int x, int y, DeltaTracker deltaTracker, Player player, ItemStack stack, int seed, CallbackInfo ci) {
         ImmediatelyFastCompat.renderHotbarItem(stack, true);
     }
 
     @Inject(method = "renderSlot", at = @At("RETURN"))
-    private void tacz$renderHotbarItemPost(GuiGraphics guiGraphics, int x, int y, DeltaTracker deltaTracker, Player player, ItemStack stack, int seed, CallbackInfo ci) {
+    private void tacz$renderHotbarItemPost(GuiGraphicsExtractor guiGraphics, int x, int y, DeltaTracker deltaTracker, Player player, ItemStack stack, int seed, CallbackInfo ci) {
         ImmediatelyFastCompat.renderHotbarItem(stack, false);
     }
 
     @Inject(method = "renderHotbarAndDecorations", at = @At("HEAD"), cancellable = true)
-    private void tacz$onRender(GuiGraphics guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void tacz$onRender(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
         AtomicBoolean cancelled = new AtomicBoolean(false);
         PreventsHotbarEvent.onRenderHotbarEvent(cancelled);
         if (cancelled.get()) {
@@ -38,7 +38,7 @@ public class GuiMixin {
     }
 
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
-    private void tacz$renderCrosshairPre(GuiGraphics guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void tacz$renderCrosshairPre(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
         RenderCrosshairEvent.onRenderOverlay(guiGraphics, Minecraft.getInstance().getWindow(), deltaTracker, ci);
     }
 }

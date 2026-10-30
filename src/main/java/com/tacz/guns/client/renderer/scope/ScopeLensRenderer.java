@@ -2,7 +2,7 @@ package com.tacz.guns.client.renderer.scope;
 
 import cn.sh1rocu.tacz.api.mixin.RenderTargetStencil;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.tacz.guns.GunMod;
@@ -15,9 +15,9 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.*;
@@ -55,7 +55,7 @@ public final class ScopeLensRenderer {
         CoreShaderRegistrationCallback.EVENT.register(ctx -> {
             try {
                 ctx.register(
-                        ResourceLocation.fromNamespaceAndPath(GunMod.MOD_ID, "scope_lens"),
+                        Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "scope_lens"),
                         DefaultVertexFormat.POSITION,
                         instance -> shader = instance
                 );
@@ -278,7 +278,7 @@ public final class ScopeLensRenderer {
         shader.safeGetUniform("VisionMode").set(mode.ordinal());
         shader.safeGetUniform("VisionGain").set(config.getVisionGain());
         shader.safeGetUniform("VisionNoise").set(config.getVisionNoise());
-        shader.safeGetUniform("SensorTime").set((net.minecraft.Util.getMillis() % 60000L) / 1000f);
+        shader.safeGetUniform("SensorTime").set((net.minecraft.util.Util.getMillis() % 60000L) / 1000f);
         shader.safeGetUniform("ThermalReady").set(ScopeThermalRenderer.isReady(width, height) ? 1 : 0);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);

@@ -12,13 +12,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
@@ -33,7 +33,7 @@ import org.joml.Vector3f;
 /**
  * Author: Forked from MrCrayfish, continued by Timeless devs
  */
-public class BulletHoleParticle extends TextureSheetParticle {
+public class BulletHoleParticle extends SingleQuadParticle {
     private final Direction direction;
     private final BlockPos pos;
     private int uOffset;
@@ -57,14 +57,14 @@ public class BulletHoleParticle extends TextureSheetParticle {
             this.lifetime = 1;
             this.alpha = 0.0F;
         }
-        TimelessAPI.getGunDisplay(ResourceLocation.parse(gunDisplayId), ResourceLocation.parse(gunId)).ifPresent(gunIndex -> {
+        TimelessAPI.getGunDisplay(Identifier.parse(gunDisplayId), Identifier.parse(gunId)).ifPresent(gunIndex -> {
             float[] gunTracerColor = gunIndex.getTracerColor();
             if (gunTracerColor != null) {
                 this.rCol = gunTracerColor[0];
                 this.gCol = gunTracerColor[1];
                 this.bCol = gunTracerColor[2];
             } else {
-                TimelessAPI.getClientAmmoIndex(ResourceLocation.parse(ammoId)).ifPresent(ammoIndex -> {
+                TimelessAPI.getClientAmmoIndex(Identifier.parse(ammoId)).ifPresent(ammoIndex -> {
                     float[] ammoTracerColor = ammoIndex.getTracerColor();
                     this.rCol = ammoTracerColor[0];
                     this.gCol = ammoTracerColor[1];
@@ -77,11 +77,11 @@ public class BulletHoleParticle extends TextureSheetParticle {
 
     public static boolean isBulletHoleEnabled(String ammoId, String gunId, String gunDisplayId) {
         try {
-            var gunDisplay = TimelessAPI.getGunDisplay(ResourceLocation.tryParse(gunDisplayId), ResourceLocation.tryParse(gunId));
+            var gunDisplay = TimelessAPI.getGunDisplay(Identifier.tryParse(gunDisplayId), Identifier.tryParse(gunId));
             if (gunDisplay.isPresent() && gunDisplay.get().getBulletHoleEnabled() != null) {
                 return gunDisplay.get().getBulletHoleEnabled();
             }
-            return TimelessAPI.getClientAmmoIndex(ResourceLocation.tryParse(ammoId))
+            return TimelessAPI.getClientAmmoIndex(Identifier.tryParse(ammoId))
                     .map(ammoIndex -> ammoIndex.isBulletHoleEnabled())
                     .orElse(true);
         } catch (Exception ignored) {

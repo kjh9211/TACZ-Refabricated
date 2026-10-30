@@ -7,7 +7,7 @@ import com.tacz.guns.api.item.builder.AttachmentItemBuilder;
 import com.tacz.guns.api.item.builder.GunItemBuilder;
 import com.tacz.guns.resource.index.CommonAttachmentIndex;
 import com.tacz.guns.resource.index.CommonGunIndex;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
@@ -42,14 +42,14 @@ public class GunAttachmentQueryEntry {
         TimelessAPI.getAllCommonAttachmentIndex().stream()
                 .filter(entry -> !entry.getValue().getPojo().isHidden())
                 .filter(entry -> entry.getValue().getType() != AttachmentType.NONE)
-                .sorted(Comparator.<Map.Entry<ResourceLocation, CommonAttachmentIndex>>comparingInt(entry -> entry.getValue().getSort())
+                .sorted(Comparator.<Map.Entry<Identifier, CommonAttachmentIndex>>comparingInt(entry -> entry.getValue().getSort())
                         .thenComparing(entry -> entry.getKey().toString()))
                 .forEach(entry -> attachmentsByType.computeIfAbsent(entry.getValue().getType(), type -> new ArrayList<>())
                         .add(AttachmentItemBuilder.create().setId(entry.getKey()).build()));
 
         List<GunAttachmentQueryEntry> entries = new ArrayList<>();
         TimelessAPI.getAllCommonGunIndex().stream()
-                .sorted(Comparator.<Map.Entry<ResourceLocation, CommonGunIndex>>comparingInt(entry -> entry.getValue().getSort())
+                .sorted(Comparator.<Map.Entry<Identifier, CommonGunIndex>>comparingInt(entry -> entry.getValue().getSort())
                         .thenComparing(entry -> entry.getKey().toString()))
                 .forEach(entry -> {
                     ItemStack gun = GunItemBuilder.create().setId(entry.getKey()).build();

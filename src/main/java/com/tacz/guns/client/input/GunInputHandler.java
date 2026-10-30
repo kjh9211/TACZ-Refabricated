@@ -5,7 +5,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.tacz.guns.client.gui.GunRefitScreen;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
@@ -35,9 +35,9 @@ public final class GunInputHandler {
 
     public static void registerKeyMappings() {
         for (PressBinding binding : PRESS_BINDINGS) {
-            KeyBindingHelper.registerKeyBinding(binding.keyMapping());
+            KeyMappingHelper.registerKeyMapping(binding.keyMapping());
         }
-        KeyBindingHelper.registerKeyBinding(ShootKey.SHOOT_KEY);
+        KeyMappingHelper.registerKeyMapping(ShootKey.SHOOT_KEY);
     }
 
     public static void onKeyPress(InputEvent.Key event) {
@@ -77,7 +77,7 @@ public final class GunInputHandler {
             if (!isInGame()) {
                 return;
             }
-            if (key != null && KeyBindingHelper.getBoundKeyOf(binding.keyMapping()).equals(key)) {
+            if (key != null && KeyMappingHelper.getBoundKeyOf(binding.keyMapping()).equals(key)) {
                 binding.action().run();
                 // 即使卸弹条件不满足，也不能让 Alt+R 穿透成普通换弹。
                 if (binding.keyMapping() == UnloadKey.UNLOAD_KEY) {
@@ -94,7 +94,7 @@ public final class GunInputHandler {
             return false;
         }
         KeyMapping refitKey = RefitKey.REFIT_KEY;
-        if (key != InputConstants.UNKNOWN && key.equals(KeyBindingHelper.getBoundKeyOf(refitKey))
+        if (key != InputConstants.UNKNOWN && key.equals(KeyMappingHelper.getBoundKeyOf(refitKey))
             /* && refitKey.getKeyModifier().isActive(refitKey.getKeyConflictContext())*/) {
             refitScreen.onClose();
             return true;
@@ -104,11 +104,11 @@ public final class GunInputHandler {
 
     private static void onRelease(InputConstants.Key key) {
         for (PressBinding binding : PRESS_BINDINGS) {
-            if (key.equals(KeyBindingHelper.getBoundKeyOf(binding.keyMapping()))) {
+            if (key.equals(KeyMappingHelper.getBoundKeyOf(binding.keyMapping()))) {
                 binding.keyMapping().setDown(false);
             }
         }
-        if (key.equals(KeyBindingHelper.getBoundKeyOf(ShootKey.SHOOT_KEY))) {
+        if (key.equals(KeyMappingHelper.getBoundKeyOf(ShootKey.SHOOT_KEY))) {
             ShootKey.SHOOT_KEY.setDown(false);
         }
     }

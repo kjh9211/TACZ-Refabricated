@@ -2,7 +2,7 @@ package com.tacz.guns.client.gui;
 
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.GameNarrator;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -31,7 +31,7 @@ public class GunPackProgressScreen extends Screen implements ProgressListener {
     }
 
     @Override
-    public void render(@NotNull GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+    public void render(@NotNull GuiGraphicsExtractor gui, int mouseX, int mouseY, float partialTick) {
         if (this.stop) {
             Screens.getClient(this).setScreen(null);
         } else {

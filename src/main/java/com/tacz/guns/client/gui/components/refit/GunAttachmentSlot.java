@@ -7,7 +7,7 @@ import com.tacz.guns.client.gui.GunRefitScreen;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -41,7 +41,7 @@ public class GunAttachmentSlot extends Button implements IStackTooltip {
     }
 
     @Override
-    public void renderWidget(@NotNull GuiGraphics graphics, int pMouseX, int pMouseY, float pPartialTick) {
+    public void renderWidget(@NotNull GuiGraphicsExtractor graphics, int pMouseX, int pMouseY, float pPartialTick) {
         if (this.isHoveredOrFocused()) {
             Font font = Minecraft.getInstance().font;
             int yOffset = this.getY() + 20;

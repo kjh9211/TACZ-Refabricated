@@ -7,13 +7,13 @@ import com.tacz.guns.client.resource.pojo.PackInfo;
 import com.tacz.guns.inventory.tooltip.BlockItemTooltip;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
@@ -21,7 +21,7 @@ import java.util.Arrays;
 import java.util.List;
 
 public class ClientBlockItemTooltip implements ClientTooltipComponent {
-    private final ResourceLocation blockId;
+    private final Identifier blockId;
     private final List<Component> components = Lists.newArrayList();
     private @Nullable MutableComponent packInfo;
 
@@ -68,7 +68,7 @@ public class ClientBlockItemTooltip implements ClientTooltipComponent {
     }
 
     @Override
-    public void renderImage(Font font, int mouseX, int mouseY, GuiGraphics gui) {
+    public void renderImage(Font font, int mouseX, int mouseY, GuiGraphicsExtractor gui) {
     }
 
     private void addText() {

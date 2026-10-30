@@ -10,13 +10,13 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 public class ClientMessagePlayerUnloadGun implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<ClientMessagePlayerUnloadGun> TYPE =
-            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("tacz", "client_message_player_unload_gun"));
+            new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("tacz", "client_message_player_unload_gun"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientMessagePlayerUnloadGun> STREAM_CODEC =
             StreamCodec.of((buf, message) -> encode(message, buf), ClientMessagePlayerUnloadGun::decode);
 
@@ -26,20 +26,20 @@ public class ClientMessagePlayerUnloadGun implements CustomPacketPayload {
     }
 
     private final int slot;
-    private final ResourceLocation gunId;
+    private final Identifier gunId;
 
-    public ClientMessagePlayerUnloadGun(int slot, ResourceLocation gunId) {
+    public ClientMessagePlayerUnloadGun(int slot, Identifier gunId) {
         this.slot = slot;
         this.gunId = gunId;
     }
 
     public static void encode(ClientMessagePlayerUnloadGun message, RegistryFriendlyByteBuf buf) {
         buf.writeVarInt(message.slot);
-        buf.writeResourceLocation(message.gunId);
+        buf.writeIdentifier(message.gunId);
     }
 
     public static ClientMessagePlayerUnloadGun decode(RegistryFriendlyByteBuf buf) {
-        return new ClientMessagePlayerUnloadGun(buf.readVarInt(), buf.readResourceLocation());
+        return new ClientMessagePlayerUnloadGun(buf.readVarInt(), buf.readIdentifier());
     }
 
     public static void handle(ClientMessagePlayerUnloadGun message, ServerPlayNetworking.Context context) {

@@ -16,7 +16,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -35,7 +35,7 @@ public class InteractKeyTextOverlay implements LayeredDraw.Layer {
     public static final InteractKeyTextOverlay INSTANCE = new InteractKeyTextOverlay();
 
     @Override
-    public void render(GuiGraphics graphics, @NotNull DeltaTracker deltaTracker) {
+    public void render(GuiGraphicsExtractor graphics, @NotNull DeltaTracker deltaTracker) {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
 
@@ -60,7 +60,7 @@ public class InteractKeyTextOverlay implements LayeredDraw.Layer {
         }
     }
 
-    private static void renderBlockText(GuiGraphics graphics, int width, int height, BlockHitResult blockHitResult, LocalPlayer player, Minecraft mc) {
+    private static void renderBlockText(GuiGraphicsExtractor graphics, int width, int height, BlockHitResult blockHitResult, LocalPlayer player, Minecraft mc) {
         BlockPos blockPos = blockHitResult.getBlockPos();
         BlockState block = player.level().getBlockState(blockPos);
         if (block.getBlock() instanceof GunDisplayCaseBlock) {
@@ -84,7 +84,7 @@ public class InteractKeyTextOverlay implements LayeredDraw.Layer {
         }
     }
 
-    private static void renderDisplayCaseText(GuiGraphics graphics, int width, int height, BlockHitResult blockHitResult, LocalPlayer player, Minecraft mc, BlockState block) {
+    private static void renderDisplayCaseText(GuiGraphicsExtractor graphics, int width, int height, BlockHitResult blockHitResult, LocalPlayer player, Minecraft mc, BlockState block) {
         if (!IGun.mainHandHoldGun(player) || block.getValue(GunDisplayCaseBlock.LOCKED)) {
             return;
         }
@@ -99,7 +99,7 @@ public class InteractKeyTextOverlay implements LayeredDraw.Layer {
         }
     }
 
-    private static void renderEntityText(GuiGraphics graphics, int width, int height, EntityHitResult entityHitResult, Minecraft mc) {
+    private static void renderEntityText(GuiGraphicsExtractor graphics, int width, int height, EntityHitResult entityHitResult, Minecraft mc) {
         if (mc.player == null || !IGun.mainHandHoldGun(mc.player)) {
             return;
         }
@@ -118,7 +118,7 @@ public class InteractKeyTextOverlay implements LayeredDraw.Layer {
         return item instanceof IGun || item instanceof IAttachment || item instanceof IAmmo;
     }
 
-    private static void renderText(GuiGraphics graphics, int width, int height, Font font, String keyName, Component subtitle) {
+    private static void renderText(GuiGraphicsExtractor graphics, int width, int height, Font font, String keyName, Component subtitle) {
         Component title = Component.translatable("gui.tacz.interact_key.text.desc", StringUtils.capitalize(keyName));
         graphics.drawString(font, title, (int) ((width - font.width(title)) / 2.0f), (int) (height / 2.0f - 25), ChatFormatting.YELLOW.getColor(), false);
         if (subtitle != null) {

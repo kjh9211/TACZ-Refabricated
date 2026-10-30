@@ -6,11 +6,11 @@ import com.tacz.guns.advancement.GunRefitTrigger;
 import com.tacz.guns.advancement.TargetHitTrigger;
 import com.tacz.guns.entity.sync.ModSyncedEntityData;
 import com.tacz.guns.resource.GunPackLoader;
-import net.minecraft.advancements.CriterionTrigger;
+import net.minecraft.advancements.triggers.CriterionTrigger;
 import net.minecraft.core.Registry;
 import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public final class CommonRegistry {
     private static boolean LOAD_COMPLETE = false;
@@ -29,7 +29,7 @@ public final class CommonRegistry {
     }
 
     private static void register(String name, CriterionTrigger<?> trigger) {
-        Registry.register(BuiltInRegistries.TRIGGER_TYPES, ResourceLocation.fromNamespaceAndPath(GunMod.MOD_ID, name), trigger);
+        Registry.register(BuiltInRegistries.TRIGGER_TYPES, Identifier.fromNamespaceAndPath(GunMod.MOD_ID, name), trigger);
     }
 
     public static void onLoadComplete() {

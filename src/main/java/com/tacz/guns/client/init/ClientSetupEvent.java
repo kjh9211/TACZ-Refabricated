@@ -28,9 +28,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -126,10 +126,10 @@ public class ClientSetupEvent {
 
         var clientRegistry = ResourceManagerHelper.get(PackType.CLIENT_RESOURCES);
         clientRegistry.registerReloadListener(new IdentifiableResourceReloadListener() {
-            static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(GunMod.MOD_ID, "sound_manager");
+            static final Identifier ID = Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "sound_manager");
 
             @Override
-            public ResourceLocation getFabricId() {
+            public Identifier getFabricId() {
                 return ID;
             }
 

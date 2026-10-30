@@ -1,8 +1,8 @@
 package com.tacz.guns.client.gui.compat;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.MultiLineLabel;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
@@ -38,7 +38,7 @@ public class ClothConfigScreen extends Screen {
     }
 
     @Override
-    public void render(@NotNull GuiGraphics gui, int pMouseX, int pMouseY, float pPartialTick) {
+    public void render(@NotNull GuiGraphicsExtractor gui, int pMouseX, int pMouseY, float pPartialTick) {
         this.renderBackground(gui, pMouseX, pMouseY, pPartialTick);
         this.message.renderCentered(gui, this.width / 2, 80);
         super.render(gui, pMouseX, pMouseY, pPartialTick);
