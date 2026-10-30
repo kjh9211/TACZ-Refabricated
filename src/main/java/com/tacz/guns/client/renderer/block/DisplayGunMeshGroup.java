@@ -15,7 +15,7 @@ import com.tacz.guns.client.resource.ClientIndexManager;
 import com.tacz.guns.config.client.RenderConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -85,7 +85,7 @@ public class DisplayGunMeshGroup {
         public int packedLight(DisplayGunSlot slot) {
             GunDisplayBlockEntity owner = slot.owner();
             if (owner.isDisplayGlowing()) {
-                return LightTexture.pack(15, 15);
+                return LightCoordsUtil.pack(15, 15);
             }
             BlockEntity blockEntity = owner.getBlockEntity();
             return LevelRenderer.getLightColor(blockEntity.getLevel(), blockEntity.getBlockPos());
@@ -178,7 +178,7 @@ public class DisplayGunMeshGroup {
 
         int range = RenderConfig.GUN_LOD_RENDER_DISTANCE.get();
         boolean useLod = range == 0 || blockEntity.getBlockPos().distToCenterSqr(
-                Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) >= (double) range * range;
+                Minecraft.getInstance().gameRenderer.mainCamera().getPosition()) >= (double) range * range;
         return variants.select(useLod);
     }
 }

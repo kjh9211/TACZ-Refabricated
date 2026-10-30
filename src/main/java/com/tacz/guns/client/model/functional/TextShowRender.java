@@ -11,8 +11,8 @@ import com.tacz.guns.client.resource.pojo.display.gun.TextShow;
 import com.tacz.guns.util.RenderHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.util.LightCoordsUtil;
+import cn.sh1rocu.tacz.client.render.MultiBufferSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.apache.commons.lang3.StringUtils;
@@ -50,7 +50,7 @@ public class TextShowRender implements IFunctionalRenderer {
         if (StringUtils.isBlank(text)) {
             return;
         }
-        poseStack.mulPose(Axis.ZP.rotationDegrees(180f));
+        poseStack.rotate(Axis.ZP.rotationDegrees(180f));
         Matrix3f normal = new Matrix3f(poseStack.last().normal());
         Matrix4f pose = new Matrix4f(poseStack.last().pose());
 
@@ -60,7 +60,7 @@ public class TextShowRender implements IFunctionalRenderer {
             boolean shadow = textShow.isShadow();
             int color = textShow.getColorInt();
             float scale = textShow.getScale();
-            int packLight = LightTexture.pack(textShow.getTextLight(), textShow.getTextLight());
+            int packLight = LightCoordsUtil.pack(textShow.getTextLight(), textShow.getTextLight());
             int width = font.width(text);
             int xOffset;
             switch (textShow.getAlign()) {

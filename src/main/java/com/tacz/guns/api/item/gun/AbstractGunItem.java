@@ -20,7 +20,7 @@ import com.tacz.guns.resource.pojo.data.gun.GunData;
 import com.tacz.guns.util.*;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
+import cn.sh1rocu.tacz.client.render.DynamicItemRenderer;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
@@ -392,7 +392,7 @@ public abstract class AbstractGunItem extends Item implements IGun, IAnimationIt
 
     @Override
     @Environment(EnvType.CLIENT)
-    public BuiltinItemRendererRegistry.DynamicItemRenderer getCustomRenderer() {
+    public DynamicItemRenderer getCustomRenderer() {
         return GunItemRendererWrapper.INSTANCE.get();
     }
 

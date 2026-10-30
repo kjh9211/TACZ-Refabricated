@@ -12,7 +12,8 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import cn.sh1rocu.tacz.client.render.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -84,6 +85,18 @@ public final class RenderHelper {
         }
     }
 
+    private static final ThreadLocal<SubmitNodeCollector> CURRENT_COLLECTOR = new ThreadLocal<>();
+
+    /**
+     * 26.3 没有全局 bufferSource：渲染入口（实体/方块实体/物品/第一人称）在调用旧的无缓冲重载前，
+     * 需用此方法登记本次提交所用的 collector。
+     */
+    public static SubmitScope pushCollector(SubmitNodeCollector collector) {
+        SubmitNodeCollector previous = CURRENT_COLLECTOR.get();
+        CURRENT_COLLECTOR.set(collector);
+        return () -> CURRENT_COLLECTOR.set(previous);
+    }
+
     /** Prefer passing the caller's buffer; old overloads must respect an active shader hand pass. */
     public static MultiBufferSource getBufferSource(ItemDisplayContext context) {
         if (context.firstPerson()) {
@@ -92,7 +105,11 @@ public final class RenderHelper {
                 return handBuffer;
             }
         }
-        return Minecraft.getInstance().renderBuffers().bufferSource();
+        SubmitNodeCollector collector = CURRENT_COLLECTOR.get();
+        if (collector == null) {
+            throw new IllegalStateException("No SubmitNodeCollector registered; wrap the render entry point with RenderHelper.pushCollector");
+        }
+        return MultiBufferSource.of(collector);
     }
 
     public static void renderFirstPersonArm(LocalPlayer player, HumanoidArm hand, PoseStack matrixStack, int combinedLight) {
@@ -126,15 +143,18 @@ public final class RenderHelper {
         // RenderSystem.setShaderTexture(0, oldId);
     }
 
+    /**
+     * 提交式渲染在提交阶段统一绘制，不再有可提前结束的批次；保留以兼容旧调用。
+     */
     public static void endBatch(MultiBufferSource buffer, RenderType renderType) {
-        if (buffer instanceof MultiBufferSource.BufferSource source) {
-            source.endBatch(renderType);
-        }
     }
 
     public static void endBatch(MultiBufferSource buffer) {
-        if (buffer instanceof MultiBufferSource.BufferSource source) {
-            source.endBatch();
-        }
+    }
+
+    @FunctionalInterface
+    public interface SubmitScope extends AutoCloseable {
+        @Override
+        void close();
     }
 }

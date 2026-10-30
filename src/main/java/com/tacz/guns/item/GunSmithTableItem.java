@@ -10,7 +10,7 @@ import com.tacz.guns.inventory.tooltip.BlockItemTooltip;
 import com.tacz.guns.util.ContentPackOrder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
+import cn.sh1rocu.tacz.client.render.DynamicItemRenderer;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -31,7 +31,7 @@ public class GunSmithTableItem extends BlockItem implements BlockItemDataAccesso
 
     @Environment(EnvType.CLIENT)
     @Override
-    public BuiltinItemRendererRegistry.DynamicItemRenderer getCustomRenderer() {
+    public DynamicItemRenderer getCustomRenderer() {
         return GunSmithTableItemRenderer.INSTANCE.get();
     }
 

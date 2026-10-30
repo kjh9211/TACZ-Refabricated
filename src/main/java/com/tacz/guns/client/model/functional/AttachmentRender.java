@@ -15,8 +15,9 @@ import com.tacz.guns.client.resource.index.ClientSlotAdapterIndex;
 import com.tacz.guns.util.RenderDistance;
 import com.tacz.guns.util.RenderHelper;
 import com.tacz.guns.util.SlotAdapterHelper;
-import net.minecraft.client.renderer.MultiBufferSource;
+import cn.sh1rocu.tacz.client.render.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -80,12 +81,12 @@ public class AttachmentRender implements IFunctionalRenderer {
                         texture = lodModel.getRight();
                     }
                     float alpha = ItemPreviewRenderContext.alpha();
-                    RenderType renderType = ItemPreviewRenderContext.isPreview() ? RenderType.entityTranslucent(texture) : RenderType.entityCutout(texture);
+                    RenderType renderType = ItemPreviewRenderContext.isPreview() ? RenderTypes.entityTranslucent(texture) : RenderTypes.entityCutout(texture);
                     model.render(attachmentItem, gunItem, poseStack, transformType, renderType, light, overlay, alpha, bufferSource);
                 }
             }, () -> {
                 // 没有对应的 attachmentIndex，渲染黑紫材质以提醒
-                VertexConsumer buffer = bufferSource.getBuffer(RenderType.entityTranslucent(MissingTextureAtlasSprite.getLocation()));
+                VertexConsumer buffer = bufferSource.getBuffer(RenderTypes.entityTranslucent(MissingTextureAtlasSprite.getLocation()));
                 AttachmentItemRenderer.SLOT_ATTACHMENT_MODEL.renderToBuffer(poseStack, buffer, light, overlay, net.minecraft.util.ARGB.color((int)(255 * ItemPreviewRenderContext.alpha()), 255, 255, 255));
             });
         }
@@ -103,7 +104,7 @@ public class AttachmentRender implements IFunctionalRenderer {
             return;
         }
         float alpha = ItemPreviewRenderContext.alpha();
-        RenderType renderType = ItemPreviewRenderContext.isPreview() ? RenderType.entityTranslucent(texture) : RenderType.entityCutout(texture);
+        RenderType renderType = ItemPreviewRenderContext.isPreview() ? RenderTypes.entityTranslucent(texture) : RenderTypes.entityCutout(texture);
         model.render(ItemStack.EMPTY, gunItem, poseStack, transformType, renderType, light, overlay, alpha, bufferSource);
     }
 
@@ -120,7 +121,7 @@ public class AttachmentRender implements IFunctionalRenderer {
             return;
         }
         float alpha = ItemPreviewRenderContext.alpha();
-        RenderType renderType = ItemPreviewRenderContext.isPreview() ? RenderType.entityTranslucent(texture) : RenderType.entityCutout(texture);
+        RenderType renderType = ItemPreviewRenderContext.isPreview() ? RenderTypes.entityTranslucent(texture) : RenderTypes.entityCutout(texture);
         model.render(attachmentItem, gunItem, poseStack, transformType, renderType, light, overlay, alpha, bufferSource);
     }
 

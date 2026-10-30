@@ -2,7 +2,7 @@ package com.tacz.guns.mixin.client.iris;
 
 import com.tacz.guns.compat.iris.IUnflushableWrapper;
 import net.irisshaders.batchedentityrendering.impl.FullyBufferedMultiBufferSource;
-import net.minecraft.client.renderer.MultiBufferSource;
+import cn.sh1rocu.tacz.client.render.MultiBufferSource;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 

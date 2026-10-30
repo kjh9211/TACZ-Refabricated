@@ -39,6 +39,9 @@ CLASS_MOVES = {
     "net.minecraft.client.particle.TextureSheetParticle": "net.minecraft.client.particle.SingleQuadParticle",
     "net.minecraft.util.FastColor": "net.minecraft.util.ARGB",
     "net.minecraft.world.ItemInteractionResult": "net.minecraft.world.InteractionResult",
+    "net.minecraft.client.renderer.LightTexture": "net.minecraft.util.LightCoordsUtil",  # pack/block/sky only
+    # removed in 26.3; TACZ keeps a getBuffer-style shim backed by SubmitNodeCollector
+    "net.minecraft.client.renderer.MultiBufferSource": "cn.sh1rocu.tacz.client.render.MultiBufferSource",
     # Fabric API
     "net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents": "net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents",
     "net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper": "net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper",
@@ -61,6 +64,15 @@ MEMBER_RENAMES = [
     (r"\bKeyMappingHelper\.registerKeyBinding\b", "KeyMappingHelper.registerKeyMapping"),
     (r"\.readResourceLocation\(", ".readIdentifier("),  # FriendlyByteBuf
     (r"\.writeResourceLocation\(", ".writeIdentifier("),
+    (r"\.mulPose\((Axis\.[A-Z]+\.rotation)", r".rotate(\g<1>"),  # PoseStack.mulPose(Quaternion) -> rotate
+    (r"Minecraft\.getInstance\(\)\.getTimer\(\)", "Minecraft.getInstance().getDeltaTracker()"),
+    (r"\.gameRenderer\.getMainCamera\(\)", ".gameRenderer.mainCamera()"),
+    (r"\bgetGameRenderer\(\)\.getMainCamera\(\)", "getGameRenderer().mainCamera()"),
+]
+
+RENDER_TYPES_FACTORIES = [
+    "entityTranslucent", "entityTranslucentCull", "entityTranslucentEmissive", "entityCutout", "entityCutoutCull",
+    "entitySolid", "eyes", "energySwirl", "lines", "text",
 ]
 
 # Minecraft's nullness annotations were removed; javax ParametersAreNonnullByDefault stays
@@ -84,6 +96,11 @@ def transform(text):
             text = re.sub(r"(?<![\w.$/])" + so + r"\b", sn, text)
     for pat, rep in MEMBER_RENAMES:
         text = re.sub(pat, rep, text)
+    # vanilla RenderType factories moved to RenderTypes
+    text, n = re.subn(r"(?<![\w.])RenderType\.(" + "|".join(RENDER_TYPES_FACTORIES) + r")\(", r"RenderTypes.\1(", text)
+    if n and "import net.minecraft.client.renderer.rendertype.RenderTypes;" not in text:
+        text = re.sub(r"^(import net\.minecraft\.client\.renderer\.rendertype\.RenderType;)",
+                      r"\1\nimport net.minecraft.client.renderer.rendertype.RenderTypes;", text, count=1, flags=re.M)
     for ann in REMOVED_ANNOTATIONS:
         text = re.sub(r"^import net\.minecraft\." + ann + r";\r?\n", "", text, flags=re.M)
         text = re.sub(r"^[ \t]*@" + ann + r"[ \t]*\r?\n", "", text, flags=re.M)

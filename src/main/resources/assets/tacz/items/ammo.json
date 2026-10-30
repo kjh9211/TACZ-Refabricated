@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "tacz:legacy_renderer",
+    "base": "tacz:item/ammo"
+  }
+}

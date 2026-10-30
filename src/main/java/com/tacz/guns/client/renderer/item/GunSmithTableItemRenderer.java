@@ -7,12 +7,12 @@ import com.mojang.math.Axis;
 import com.tacz.guns.client.model.SlotModel;
 import com.tacz.guns.client.model.bedrock.BedrockModel;
 import com.tacz.guns.client.renderer.block.GunSmithTableRenderer;
-import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
+import cn.sh1rocu.tacz.client.render.DynamicItemRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import cn.sh1rocu.tacz.client.render.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.resources.model.cuboid.ItemTransform;
 import net.minecraft.client.resources.model.cuboid.ItemTransforms;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
@@ -24,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import javax.annotation.Nonnull;
 import java.util.function.Supplier;
 
-public class GunSmithTableItemRenderer extends BlockEntityWithoutLevelRenderer implements BuiltinItemRendererRegistry.DynamicItemRenderer {
+public class GunSmithTableItemRenderer implements DynamicItemRenderer {
     private static final SlotModel SLOT_BLOCK_MODEL = new SlotModel();
 
     public static final Supplier<GunSmithTableItemRenderer> INSTANCE = Suppliers.memoize(() -> {
@@ -33,7 +33,6 @@ public class GunSmithTableItemRenderer extends BlockEntityWithoutLevelRenderer i
     });
 
     public GunSmithTableItemRenderer(BlockEntityRenderDispatcher dispatcher, EntityModelSet modelSet) {
-        super(dispatcher, modelSet);
     }
 
     @Override
@@ -41,7 +40,7 @@ public class GunSmithTableItemRenderer extends BlockEntityWithoutLevelRenderer i
         renderByItem(stack, mode, matrices, vertexConsumers, light, overlay);
     }
 
-    @Override
+
     public void renderByItem(@Nonnull ItemStack stack, @Nonnull ItemDisplayContext transformType, @Nonnull PoseStack poseStack, @Nonnull MultiBufferSource pBuffer, int pPackedLight, int pPackedOverlay) {
         GunSmithTableRenderer.getIndex(stack).ifPresentOrElse(index -> {
             BedrockModel model = index.getModel();
@@ -60,14 +59,14 @@ public class GunSmithTableItemRenderer extends BlockEntityWithoutLevelRenderer i
             }
 
             poseStack.translate(0.5, 1.5, 0.5);
-            poseStack.mulPose(Axis.ZN.rotationDegrees(180));
-            RenderType renderType = RenderType.entityTranslucent(texture);
+            poseStack.rotate(Axis.ZN.rotationDegrees(180));
+            RenderType renderType = RenderTypes.entityTranslucent(texture);
             model.render(poseStack, transformType, renderType, pPackedLight, pPackedOverlay, pBuffer);
             poseStack.popPose();
         }, () -> {
             poseStack.translate(0.5, 1.5, 0.5);
-            poseStack.mulPose(Axis.ZN.rotationDegrees(180));
-            VertexConsumer buffer = pBuffer.getBuffer(RenderType.entityTranslucent(MissingTextureAtlasSprite.getLocation()));
+            poseStack.rotate(Axis.ZN.rotationDegrees(180));
+            VertexConsumer buffer = pBuffer.getBuffer(RenderTypes.entityTranslucent(MissingTextureAtlasSprite.getLocation()));
             SLOT_BLOCK_MODEL.renderToBuffer(poseStack, buffer, pPackedLight, pPackedOverlay);
         });
     }

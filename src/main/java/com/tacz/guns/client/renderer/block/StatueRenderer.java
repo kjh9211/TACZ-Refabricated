@@ -9,10 +9,11 @@ import com.tacz.guns.client.resource.InternalAssetLoader;
 import com.tacz.guns.config.client.RenderConfig;
 import com.tacz.guns.util.time.GunTime;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.util.LightCoordsUtil;
+import cn.sh1rocu.tacz.client.render.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import cn.sh1rocu.tacz.client.render.LegacyBlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
@@ -25,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
 
-public class StatueRenderer implements BlockEntityRenderer<StatueBlockEntity> {
+public class StatueRenderer extends LegacyBlockEntityRenderer<StatueBlockEntity> {
     public StatueRenderer(BlockEntityRendererProvider.Context context) {
     }
 
@@ -48,17 +49,17 @@ public class StatueRenderer implements BlockEntityRenderer<StatueBlockEntity> {
 
                 poseStack.translate(0.5, 1.5, 0.5);
 
-                poseStack.mulPose(Axis.YN.rotationDegrees((facing.get2DDataValue() + 2) % 4 * 90));
-                poseStack.mulPose(Axis.ZN.rotationDegrees(180));
+                poseStack.rotate(Axis.YN.rotationDegrees((facing.get2DDataValue() + 2) % 4 * 90));
+                poseStack.rotate(Axis.ZN.rotationDegrees(180));
 
                 RenderType renderType = RenderConfig.BLOCK_ENTITY_TRANSLUCENT.get() ?
-                        RenderType.entityTranslucent(getTextureLocation()) :
-                        RenderType.entityCutout(getTextureLocation());
+                        RenderTypes.entityTranslucent(getTextureLocation()) :
+                        RenderTypes.entityCutout(getTextureLocation());
                 model.render(poseStack, ItemDisplayContext.NONE, renderType, combinedLightIn, combinedOverlayIn);
 
                 poseStack.scale(0.5f, 0.5f, 0.5f);
                 poseStack.translate(0, -0.875, -1.2);
-                poseStack.mulPose(Axis.ZP.rotationDegrees(180));
+                poseStack.rotate(Axis.ZP.rotationDegrees(180));
 
                 double offset = Math.sin(GunTime.nowMillis() / 500.0) * 0.1;
                 poseStack.translate(0, offset, 0);
@@ -68,7 +69,7 @@ public class StatueRenderer implements BlockEntityRenderer<StatueBlockEntity> {
                 Minecraft.getInstance().getItemRenderer().renderStatic(
                         stack,
                         ItemDisplayContext.FIXED,
-                        LightTexture.pack(15, 15),
+                        LightCoordsUtil.pack(15, 15),
                         OverlayTexture.NO_OVERLAY,
                         poseStack,
                         bufferIn,
@@ -90,7 +91,7 @@ public class StatueRenderer implements BlockEntityRenderer<StatueBlockEntity> {
     }
 
     @Override
-    public boolean shouldRenderOffScreen(StatueBlockEntity blockEntity) {
+    public boolean shouldRenderOffScreen() {
         return true;
     }
 

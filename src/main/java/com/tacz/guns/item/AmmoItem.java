@@ -12,7 +12,7 @@ import com.tacz.guns.resource.index.CommonAmmoIndex;
 import com.tacz.guns.util.ContentPackOrder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
+import cn.sh1rocu.tacz.client.render.DynamicItemRenderer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
@@ -69,7 +69,7 @@ public class AmmoItem extends Item implements AmmoItemDataAccessor, IItem {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public BuiltinItemRendererRegistry.DynamicItemRenderer getCustomRenderer() {
+    public DynamicItemRenderer getCustomRenderer() {
         return AmmoItemRenderer.INSTANCE.get();
     }
 

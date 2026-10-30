@@ -13,7 +13,7 @@ import com.tacz.guns.resource.index.CommonAttachmentIndex;
 import com.tacz.guns.util.ContentPackOrder;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
+import cn.sh1rocu.tacz.client.render.DynamicItemRenderer;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -69,7 +69,7 @@ public class AttachmentItem extends Item implements AttachmentItemDataAccessor, 
 
     @Environment(EnvType.CLIENT)
     @Override
-    public BuiltinItemRendererRegistry.DynamicItemRenderer getCustomRenderer() {
+    public DynamicItemRenderer getCustomRenderer() {
         return AttachmentItemRenderer.INSTANCE.get();
     }
 

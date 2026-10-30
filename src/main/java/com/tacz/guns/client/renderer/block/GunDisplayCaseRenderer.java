@@ -11,9 +11,9 @@ import com.tacz.guns.config.client.RenderConfig;
 import com.tacz.guns.config.util.GunPegboardItemConfigRead;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.util.LightCoordsUtil;
+import cn.sh1rocu.tacz.client.render.MultiBufferSource;
+import cn.sh1rocu.tacz.client.render.LegacyBlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -26,7 +26,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-public class GunDisplayCaseRenderer implements BlockEntityRenderer<GunDisplayCaseBlockEntity> {
+public class GunDisplayCaseRenderer extends LegacyBlockEntityRenderer<GunDisplayCaseBlockEntity> {
     private static final double ITEM_OFFSET = 0.4375D - 3.0D / 16.0D;
     private static final float PREVIEW_ALPHA = 0.65F;
 
@@ -113,7 +113,7 @@ public class GunDisplayCaseRenderer implements BlockEntityRenderer<GunDisplayCas
     }
 
     private static int displayItemLight() {
-        return LightTexture.pack(15, 15);
+        return LightCoordsUtil.pack(15, 15);
     }
 
     @Override
@@ -122,7 +122,7 @@ public class GunDisplayCaseRenderer implements BlockEntityRenderer<GunDisplayCas
     }
 
     @Override
-    public boolean shouldRenderOffScreen(GunDisplayCaseBlockEntity blockEntity) {
+    public boolean shouldRenderOffScreen() {
         return true;
     }
 

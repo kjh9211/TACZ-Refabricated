@@ -10,9 +10,10 @@ import com.tacz.guns.block.entity.GunSmithTableBlockEntity;
 import com.tacz.guns.client.model.bedrock.BedrockModel;
 import com.tacz.guns.client.resource.index.ClientBlockIndex;
 import com.tacz.guns.config.client.RenderConfig;
-import net.minecraft.client.renderer.MultiBufferSource;
+import cn.sh1rocu.tacz.client.render.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import cn.sh1rocu.tacz.client.render.LegacyBlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -22,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Optional;
 
-public class GunSmithTableRenderer implements BlockEntityRenderer<GunSmithTableBlockEntity> {
+public class GunSmithTableRenderer extends LegacyBlockEntityRenderer<GunSmithTableBlockEntity> {
     public GunSmithTableRenderer(BlockEntityRendererProvider.Context context) {
     }
 
@@ -61,11 +62,11 @@ public class GunSmithTableRenderer implements BlockEntityRenderer<GunSmithTableB
                 Direction facing = blockState.getValue(AbstractGunSmithTableBlock.FACING);
                 poseStack.pushPose();
                 poseStack.translate(0.5, 1.5, 0.5);
-                poseStack.mulPose(Axis.ZN.rotationDegrees(180));
-                poseStack.mulPose(Axis.YN.rotationDegrees(block.parseRotation(facing)));
+                poseStack.rotate(Axis.ZN.rotationDegrees(180));
+                poseStack.rotate(Axis.YN.rotationDegrees(block.parseRotation(facing)));
                 RenderType renderType = RenderConfig.BLOCK_ENTITY_TRANSLUCENT.get() ?
-                        RenderType.entityTranslucent(texture) :
-                        RenderType.entityCutout(texture);
+                        RenderTypes.entityTranslucent(texture) :
+                        RenderTypes.entityCutout(texture);
                 model.render(poseStack, ItemDisplayContext.NONE, renderType, combinedLightIn, combinedOverlayIn);
                 poseStack.popPose();
             }
@@ -73,7 +74,7 @@ public class GunSmithTableRenderer implements BlockEntityRenderer<GunSmithTableB
     }
 
     @Override
-    public boolean shouldRenderOffScreen(GunSmithTableBlockEntity blockEntity) {
+    public boolean shouldRenderOffScreen() {
         return true;
     }
 }

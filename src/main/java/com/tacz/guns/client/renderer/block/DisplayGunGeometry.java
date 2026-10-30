@@ -9,6 +9,7 @@ import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.attachment.AttachmentType;
 import com.tacz.guns.client.model.DisplayGunModelInstance;
 import com.tacz.guns.client.model.ExternalGunModel;
+import com.tacz.guns.client.renderer.TaczRenderTypes;
 import com.tacz.guns.client.renderer.external.ExternalGunAppearance;
 import com.tacz.guns.client.renderer.item.SbmGunTransforms;
 import com.tacz.guns.client.resource.index.ClientAttachmentIndex;
@@ -16,6 +17,7 @@ import com.tacz.guns.client.resource.index.ClientAttachmentVariantIndex;
 import com.tacz.guns.client.resource.index.ClientSlotAdapterIndex;
 import com.tacz.guns.util.SlotAdapterHelper;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -176,8 +178,8 @@ public class DisplayGunGeometry {
 
     public static void renderModel(ExternalGunModel external, DisplayGunModelInstance instance, PoseStack pose,
                                     Identifier texture, GeometryCollector collector) {
-        var buffer = collector.buffer(RenderType.entityCutout(texture),
-                DisplayGunRenderType.emissive(texture), VertexFormat.Mode.QUADS);
+        var buffer = collector.buffer(RenderTypes.entityCutout(texture),
+                TaczRenderTypes.displayGunEmissive(texture), VertexFormat.Mode.QUADS);
         external.model().renderBoneTree(instance, pose, buffer, 0, OverlayTexture.NO_OVERLAY,
                 1, 1, 1, 1, true, true);
     }

@@ -11,9 +11,9 @@ import com.tacz.guns.client.model.bedrock.BedrockModel;
 import com.tacz.guns.client.resource.pojo.display.gun.RangefinderManager;
 import com.tacz.guns.util.RenderHelper;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.util.LightCoordsUtil;
+import cn.sh1rocu.tacz.client.render.MultiBufferSource;
+import com.tacz.guns.client.renderer.TaczRenderTypes;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -26,7 +26,7 @@ public class RangefinderImpactPredictionRender implements IFunctionalRenderer {
     private static final float FALLBACK_MODEL_PROJECTION_HALF_HEIGHT = 80.0f;
     private static final float HALF_SIZE = 3.0f;
     private static final float LINE_WIDTH = 1.0f;
-    private static final int FULL_BRIGHT = LightTexture.pack(15, 15);
+    private static final int FULL_BRIGHT = LightCoordsUtil.pack(15, 15);
 
     private final BedrockModel bedrockModel;
 
@@ -45,7 +45,7 @@ public class RangefinderImpactPredictionRender implements IFunctionalRenderer {
             return;
         }
 
-        poseStack.mulPose(Axis.ZP.rotationDegrees(180.0f));
+        poseStack.rotate(Axis.ZP.rotationDegrees(180.0f));
         Matrix3f normal = new Matrix3f(poseStack.last().normal());
         Matrix4f pose = new Matrix4f(poseStack.last().pose());
 
@@ -55,7 +55,7 @@ public class RangefinderImpactPredictionRender implements IFunctionalRenderer {
             poseStack2.last().pose().mul(pose);
             poseStack2.scale(MODEL_TEXT_SCALE, -MODEL_TEXT_SCALE, -MODEL_TEXT_SCALE);
 
-            RenderType renderType = ImpactPredictionRenderState.getBox();
+            RenderType renderType = TaczRenderTypes.laserBeam();
             VertexConsumer consumer = bufferSource.getBuffer(renderType);
             float yOffset = getCalibratedYOffset(poseStack2.last().pose());
             renderBox(consumer, poseStack2.last().pose(), yOffset, RangefinderManager.getImpactPredictionColor(), RangefinderManager.getImpactPredictionScale());
@@ -112,33 +112,5 @@ public class RangefinderImpactPredictionRender implements IFunctionalRenderer {
         consumer.addVertex(pose, minX, maxY, 0.0f).setColor(r, g, b, a).setUv(0.0f, 1.0f).setLight(FULL_BRIGHT);
         consumer.addVertex(pose, maxX, maxY, 0.0f).setColor(r, g, b, a).setUv(1.0f, 1.0f).setLight(FULL_BRIGHT);
         consumer.addVertex(pose, maxX, minY, 0.0f).setColor(r, g, b, a).setUv(1.0f, 0.0f).setLight(FULL_BRIGHT);
-    }
-
-    private static class ImpactPredictionRenderState extends RenderStateShard {
-        private static final RenderType BOX = RenderType.create(
-                "tacz_rangefinder_impact_prediction",
-                DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
-                VertexFormat.Mode.QUADS,
-                256,
-                true,
-                true,
-                RenderType.CompositeState.builder()
-                        .setShaderState(POSITION_COLOR_TEX_LIGHTMAP_SHADER)
-                        .setLayeringState(VIEW_OFFSET_Z_LAYERING)
-                        .setTransparencyState(BeamRenderer.LaserBeamRenderState.LIGHTNING_ADDITIVE_TRANSPARENCY)
-                        .setOutputState(ITEM_ENTITY_TARGET)
-                        .setLightmapState(LIGHTMAP)
-                        .setWriteMaskState(COLOR_DEPTH_WRITE)
-                        .setCullState(NO_CULL)
-                        .setTextureState(new TextureStateShard(BeamRenderer.LASER_BEAM_TEXTURE, false, false))
-                        .createCompositeState(false));
-
-        private ImpactPredictionRenderState(String name, Runnable setupState, Runnable clearState) {
-            super(name, setupState, clearState);
-        }
-
-        private static RenderType getBox() {
-            return BOX;
-        }
     }
 }

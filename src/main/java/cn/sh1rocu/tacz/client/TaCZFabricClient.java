@@ -4,6 +4,8 @@ import cn.sh1rocu.simplebedrockmodel.api.event.RenderFrameEvent;
 import cn.sh1rocu.simplebedrockmodel.api.event.ViewportEvent;
 import cn.sh1rocu.tacz.api.event.*;
 import cn.sh1rocu.tacz.api.extension.IItem;
+import cn.sh1rocu.tacz.client.render.LegacyItemModel;
+import com.tacz.guns.client.renderer.item.AmmoStatueProperty;
 import com.tacz.guns.api.client.event.BeforeRenderHandEvent;
 import com.tacz.guns.api.client.event.RenderItemInHandBobEvent;
 import com.tacz.guns.api.client.event.SwapItemWithOffHand;
@@ -30,7 +32,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.Event;
@@ -49,10 +50,11 @@ public class TaCZFabricClient implements ClientModInitializer {
         ModContainerScreen.registerScreens();
         ModEntitiesRender.registerEntityRenderers();
         ParticleFactories.registerParticles();
+        // 26.3 物品渲染由 assets/tacz/items/*.json 声明；动态渲染器经 tacz:legacy_renderer 模型类型调用
+        LegacyItemModel.registerType();
+        AmmoStatueProperty.register();
         BuiltInRegistries.ITEM.stream().filter(item -> item instanceof IItem).forEach(clientEx ->
-                BuiltinItemRendererRegistry.INSTANCE.register(clientEx, ((IItem) clientEx).getCustomRenderer()));
-        GunPegboardColors.setup();
-        GunPegboardColors.itemColors();
+                LegacyItemModel.register(clientEx, ((IItem) clientEx).getCustomRenderer()));
         GunPegboardColors.blockColors();
 
         subscribeEvents();

@@ -3,8 +3,7 @@ package cn.sh1rocu.tacz.api.extension;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import cn.sh1rocu.tacz.client.render.DynamicItemRenderer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
@@ -14,5 +13,5 @@ public interface IItem {
     }
 
     @Environment(EnvType.CLIENT)
-    BuiltinItemRendererRegistry.DynamicItemRenderer getCustomRenderer();
+    DynamicItemRenderer getCustomRenderer();
 }

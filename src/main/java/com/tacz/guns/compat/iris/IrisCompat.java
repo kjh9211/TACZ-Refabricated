@@ -3,7 +3,7 @@ package com.tacz.guns.compat.iris;
 import com.tacz.guns.init.CompatRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.irisshaders.iris.api.v0.IrisApi;
-import net.minecraft.client.renderer.MultiBufferSource;
+import cn.sh1rocu.tacz.client.render.MultiBufferSource;
 
 public final class IrisCompat {
     public static void initCompat() {

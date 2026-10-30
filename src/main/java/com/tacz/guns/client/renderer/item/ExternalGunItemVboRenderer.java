@@ -7,7 +7,7 @@ import com.tacz.guns.client.renderer.block.DisplayGunGeometry;
 import com.tacz.guns.client.renderer.external.ExternalGunAppearance;
 import com.tacz.guns.client.renderer.external.ExternalGunEffects;
 import com.tacz.guns.config.client.RenderConfig;
-import net.minecraft.client.renderer.MultiBufferSource;
+import cn.sh1rocu.tacz.client.render.MultiBufferSource;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;

@@ -11,9 +11,9 @@ import com.tacz.guns.config.client.RenderConfig;
 import com.tacz.guns.config.util.GunPegboardItemConfigRead;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.util.LightCoordsUtil;
+import cn.sh1rocu.tacz.client.render.MultiBufferSource;
+import cn.sh1rocu.tacz.client.render.LegacyBlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -26,7 +26,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-public class GunPegboardRenderer implements BlockEntityRenderer<GunPegboardBlockEntity> {
+public class GunPegboardRenderer extends LegacyBlockEntityRenderer<GunPegboardBlockEntity> {
     private static final double ITEM_FRAME_ITEM_OFFSET = 0.4375D - 3.0D / 16.0D;
     private static final float PREVIEW_ALPHA = 0.65F;
 
@@ -49,7 +49,7 @@ public class GunPegboardRenderer implements BlockEntityRenderer<GunPegboardBlock
             double x = (col + 0.5D) / GunPegboardBlockEntity.GRID_SIZE - 0.5D;
             double y = (row + 0.5D) / GunPegboardBlockEntity.GRID_SIZE - 0.5D;
 
-            int itemLight = isGlowing(blockEntity) ? LightTexture.pack(15, 15) : packedLight;
+            int itemLight = isGlowing(blockEntity) ? LightCoordsUtil.pack(15, 15) : packedLight;
             renderPegboardItem(stack, blockEntity.getLevel(), facing, x, y, blockEntity.getRotation(slot), poseStack, buffer, itemLight, packedOverlay, 1.0F);
         }
         renderPlacementPreview(blockEntity, poseStack, buffer, packedLight, packedOverlay);
@@ -79,7 +79,7 @@ public class GunPegboardRenderer implements BlockEntityRenderer<GunPegboardBlock
         double x = (col + 0.5D) / GunPegboardBlockEntity.GRID_SIZE - 0.5D;
         double y = (row + 0.5D) / GunPegboardBlockEntity.GRID_SIZE - 0.5D;
         Direction facing = GunPegboardSlotHelper.getSlotFacing(blockEntity.getBlockState(), slot);
-        int itemLight = isGlowing(blockEntity) ? LightTexture.pack(15, 15) : packedLight;
+        int itemLight = isGlowing(blockEntity) ? LightCoordsUtil.pack(15, 15) : packedLight;
         ItemStack preview = held.copy();
         preview.setCount(1);
         renderPegboardItem(preview, level, facing, x, y, 0, poseStack, buffer, itemLight, packedOverlay, PREVIEW_ALPHA);
@@ -122,7 +122,7 @@ public class GunPegboardRenderer implements BlockEntityRenderer<GunPegboardBlock
     }
 
     @Override
-    public boolean shouldRenderOffScreen(GunPegboardBlockEntity blockEntity) {
+    public boolean shouldRenderOffScreen() {
         return true;
     }
 

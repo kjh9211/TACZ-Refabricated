@@ -10,7 +10,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.RenderStateShard;
+import com.tacz.guns.client.renderer.TaczRenderTypes;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -69,34 +69,7 @@ public class GunPegboardHighlightEvent {
 
         Vec3 camera = context.camera().getPosition();
         AABB aabb = GunPegboardSlotHelper.getSlotAabb(state, pos, slot).move(-camera.x, -camera.y, -camera.z);
-        VertexConsumer buffer = consumer.getBuffer(PegboardHighlightRenderType.getLines());
+        VertexConsumer buffer = consumer.getBuffer(TaczRenderTypes.linesNoDepth());
         LevelRenderer.renderLineBox(context.matrixStack(), buffer, aabb, red, green, blue, 1.0F);
-    }
-
-    private static class PegboardHighlightRenderType extends RenderStateShard {
-        private static final RenderType LINES_NO_DEPTH = RenderType.create(
-                "tacz_pegboard_highlight",
-                DefaultVertexFormat.POSITION_COLOR_NORMAL,
-                VertexFormat.Mode.LINES,
-                256,
-                false,
-                false,
-                RenderType.CompositeState.builder()
-                        .setShaderState(RENDERTYPE_LINES_SHADER)
-                        .setLineState(DEFAULT_LINE)
-                        .setLayeringState(VIEW_OFFSET_Z_LAYERING)
-                        .setDepthTestState(NO_DEPTH_TEST)
-                        .setWriteMaskState(COLOR_WRITE)
-                        .setCullState(NO_CULL)
-                        .createCompositeState(false)
-        );
-
-        private PegboardHighlightRenderType(String name, Runnable setupState, Runnable clearState) {
-            super(name, setupState, clearState);
-        }
-
-        private static RenderType getLines() {
-            return LINES_NO_DEPTH;
-        }
     }
 }

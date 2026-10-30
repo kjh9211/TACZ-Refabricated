@@ -18,9 +18,9 @@ import com.tacz.guns.compat.ar.ARCompat;
 import com.tacz.guns.config.client.RenderConfig;
 import com.tacz.guns.util.LaserColorUtil;
 import com.tacz.guns.util.RenderHelper;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.util.LightCoordsUtil;
+import cn.sh1rocu.tacz.client.render.MultiBufferSource;
+import com.tacz.guns.client.renderer.TaczRenderTypes;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -30,7 +30,7 @@ import javax.annotation.Nonnull;
 import java.util.List;
 
 public class BeamRenderer {
-    public static final Identifier LASER_BEAM_TEXTURE = Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "textures/entity/beam.png");
+    public static final Identifier LASER_BEAM_TEXTURE = TaczRenderTypes.LASER_BEAM_TEXTURE;
     private static final LaserConfig DEFAULT_LASER_CONFIG = new LaserConfig();
 
     public static void renderLaserBeam(ItemStack stack, PoseStack poseStack, ItemDisplayContext transformType, @Nonnull List<BedrockPart> path, MultiBufferSource bufferSource) {
@@ -66,7 +66,7 @@ public class BeamRenderer {
         if (stack == null || !transformType.firstPerson() && transformType != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND) {
             return;
         }
-        VertexConsumer builder = bufferSource.getBuffer(LaserBeamRenderState.getLaserBeam());
+        VertexConsumer builder = bufferSource.getBuffer(TaczRenderTypes.laserBeam());
         LaserConfig laserConfig = getLaserConfig(stack);
 
         int color = LaserColorUtil.getLaserColor(stack, laserConfig);
@@ -85,7 +85,7 @@ public class BeamRenderer {
 
 	public static boolean renderLaserBeamAccelerated(ItemStack stack, PoseStack poseStack, ItemDisplayContext transformType, @Nonnull List<BedrockPart> path, MultiBufferSource bufferSource) {
 		// 获取VertexConsumer拓展方法
-		var builder = bufferSource.getBuffer(LaserBeamRenderState.getLaserBeamEntity()); //替换为LASER_BEAM_ENTITY确保镭射和枪体在同一个format的同一层
+		var builder = bufferSource.getBuffer(TaczRenderTypes.laserBeamEntity()); //替换为LASER_BEAM_ENTITY确保镭射和枪体在同一个format的同一层
 
 		// 加速渲染的实现机制是每个VertexFormat一个bufferSource, 每个bufferSource维护一个Map<层编号, 层>
 		// 因此如果镭射和枪体不在一个format, 则可能出现镭射无法正确被模板缓冲剔除掉
@@ -144,7 +144,7 @@ public class BeamRenderer {
     private static void stringVertex(float z, float width, VertexConsumer pConsumer, PoseStack.Pose pPose, int r, int g, int b, boolean fadeOut) {
         float halfWidth = width / 2;
         int endAlpha = fadeOut ? 0 : 255;
-        int light = LightTexture.pack(15, 15);
+        int light = LightCoordsUtil.pack(15, 15);
     	pConsumer.addVertex(pPose.pose(), -halfWidth, -halfWidth, 0).setColor(r, g, b, 255).setUv(0, 0).setLight(light);
         pConsumer.addVertex(pPose.pose(), -halfWidth, halfWidth, 0).setColor(r, g, b, 255).setUv(0, 1).setLight(light);
         pConsumer.addVertex(pPose.pose(), -halfWidth, halfWidth, z).setColor(r, g, b, endAlpha).setUv(1, 1).setLight(light);
@@ -165,56 +165,4 @@ public class BeamRenderer {
         pConsumer.addVertex(pPose.pose(), -halfWidth, -halfWidth, z).setColor(r, g, b, endAlpha).setUv(1, 1).setLight(light);
         pConsumer.addVertex(pPose.pose(), halfWidth, -halfWidth, z).setColor(r, g, b, endAlpha).setUv(1, 0).setLight(light);
     }
-
-    public static class LaserBeamRenderState extends RenderStateShard {
-
-        public LaserBeamRenderState(String pName, Runnable pSetupState, Runnable pClearState) {
-			super(pName, pSetupState, pClearState);
-		}
-
-        public static final RenderStateShard.TransparencyStateShard  LIGHTNING_ADDITIVE_TRANSPARENCY = new RenderStateShard.TransparencyStateShard(
-                "lightning_transparency", () -> {
-                    RenderSystem.enableBlend();
-                    RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
-                            GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-                }, () -> {
-                    RenderSystem.disableBlend();
-                    RenderSystem.defaultBlendFunc();
-                });
-
-        protected static final RenderType LASER_BEAM = RenderType.create("laser_beam", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
-                VertexFormat.Mode.QUADS, 256, true, true,
-                RenderType.CompositeState.builder()
-                        .setShaderState(RenderStateShard.POSITION_COLOR_TEX_LIGHTMAP_SHADER)
-                        .setLayeringState(VIEW_OFFSET_Z_LAYERING)
-                        .setTransparencyState(LIGHTNING_ADDITIVE_TRANSPARENCY)
-                        .setOutputState(ITEM_ENTITY_TARGET)
-                        .setLightmapState(LIGHTMAP)
-                        .setWriteMaskState(COLOR_DEPTH_WRITE)
-                        .setCullState(NO_CULL)
-                        .setTextureState(new RenderStateShard.TextureStateShard(LASER_BEAM_TEXTURE, false, false))
-                        .createCompositeState(false));
-
-		protected static final RenderType LASER_BEAM_ENTITY = RenderType.create("laser_beam_entity", DefaultVertexFormat.NEW_ENTITY,
-				VertexFormat.Mode.QUADS, 256, true, true,
-				RenderType.CompositeState.builder()
-						.setShaderState(RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
-						.setLayeringState(VIEW_OFFSET_Z_LAYERING)
-						.setTransparencyState(LIGHTNING_ADDITIVE_TRANSPARENCY)
-						.setOutputState(ITEM_ENTITY_TARGET)
-						.setLightmapState(LIGHTMAP)
-						.setOverlayState(OVERLAY)
-						.setWriteMaskState(COLOR_DEPTH_WRITE)
-						.setCullState(NO_CULL)
-						.setTextureState(new RenderStateShard.TextureStateShard(LASER_BEAM_TEXTURE, false, false))
-						.createCompositeState(false));
-
-        public static RenderType getLaserBeam() {
-            return LASER_BEAM;
-        }
-
-		public static RenderType getLaserBeamEntity() {
-			return LASER_BEAM_ENTITY;
-		}
-	}
 }

@@ -4,20 +4,18 @@ accessible method net/minecraft/client/multiplayer/MultiPlayerGameMode ensureHas
 
 accessible field net/minecraft/client/renderer/texture/TextureManager byPath Ljava/util/Map; # byPath
 
-accessible field net/minecraft/client/resources/language/I18n language Lnet/minecraft/locale/Language; # language
-
 accessible method net/minecraft/client/Minecraft startUseItem ()V # startUseItem
 
 accessible field net/minecraft/world/entity/LivingEntity jumping Z # jumping
 
 extendable method net/minecraft/world/entity/vehicle/VehicleEntity getDropItem ()Lnet/minecraft/world/item/Item;
 
-accessible method net/minecraft/client/renderer/block/model/ItemTransforms$Deserializer <init> ()V
-accessible method net/minecraft/client/renderer/block/model/ItemTransform$Deserializer <init> ()V
+accessible method net/minecraft/client/resources/model/cuboid/ItemTransforms$Deserializer <init> ()V
+accessible method net/minecraft/client/resources/model/cuboid/ItemTransform$Deserializer <init> ()V
 
 accessible method net/minecraft/server/packs/FilePackResources <init> (Lnet/minecraft/server/packs/PackLocationInfo;Lnet/minecraft/server/packs/FilePackResources$SharedZipFileAccess;Ljava/lang/String;)V
 accessible method net/minecraft/server/packs/FilePackResources$SharedZipFileAccess <init> (Ljava/io/File;)V
 
 # 原 fabric.mod.json 中的 loom:injected_interfaces
-inject-interface net/minecraft/client/renderer/RenderTarget cn/sh1rocu/tacz/api/mixin/RenderTargetStencil
+inject-interface com/mojang/blaze3d/pipeline/RenderTarget cn/sh1rocu/tacz/api/mixin/RenderTargetStencil
 inject-interface net/minecraft/world/entity/LivingEntity cn/sh1rocu/tacz/api/mixin/ItemHandlerCapability
