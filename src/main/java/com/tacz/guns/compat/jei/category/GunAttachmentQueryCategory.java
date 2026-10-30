@@ -39,6 +39,7 @@ public class GunAttachmentQueryCategory implements IRecipeCategory<GunAttachment
 
     @Override
     public void draw(GunAttachmentQueryEntry entry, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
+        bgDraw.draw(guiGraphics);
         Font font = Minecraft.getInstance().font;
         Component typeName = Component.translatable("tacz.type." + entry.getAttachmentType().name().toLowerCase(Locale.ROOT) + ".name");
         Component groupTitle = Component.translatable("jei.tacz.gun_attachment_query.group", typeName, entry.getTotalAttachmentCount());
@@ -71,9 +72,13 @@ public class GunAttachmentQueryCategory implements IRecipeCategory<GunAttachment
     }
 
     @Override
-    @SuppressWarnings("removal")
-    public IDrawable getBackground() {
-        return bgDraw;
+    public int getWidth() {
+        return bgDraw.getWidth();
+    }
+
+    @Override
+    public int getHeight() {
+        return bgDraw.getHeight();
     }
 
     @Override

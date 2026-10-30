@@ -4,9 +4,7 @@
   "package": "com.tacz.guns.mixin.client.iris",
   "plugin": "com.tacz.guns.mixin.client.iris.IrisMixinPlugin",
   "compatibilityLevel": "JAVA_25",
-  "client": [
-    "UnflushableWrapperAccessor"
-  ],
+  "client": [],
   "injectors": {
     "defaultRequire": 1
   }

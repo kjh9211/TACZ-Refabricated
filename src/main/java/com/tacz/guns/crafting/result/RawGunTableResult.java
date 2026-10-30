@@ -58,17 +58,16 @@ public class RawGunTableResult {
 
     public static void applyComponents(ItemStack stack, DataComponentPatch patch) {
         if (stack.isEmpty() || patch.isEmpty()) return;
-        var customData = patch.get(DataComponents.CUSTOM_DATA);
+        DataComponentPatch.SplitResult split = patch.split();
+        CustomData customData = split.added().get(DataComponents.CUSTOM_DATA);
         stack.applyComponents(patch.forget(type -> type == DataComponents.CUSTOM_DATA));
-        if (customData != null) {
-            if (customData.isEmpty()) {
-                stack.remove(DataComponents.CUSTOM_DATA);
-            } else {
-                CompoundTag extra = customData.get().copyTag();
-                stack.update(DataComponents.CUSTOM_DATA, CustomData.EMPTY, data -> data.update(tag -> {
-                    for (String key : extra.getAllKeys()) tag.put(key, extra.get(key).copy());
-                }));
-            }
+        if (split.removed().contains(DataComponents.CUSTOM_DATA)) {
+            stack.remove(DataComponents.CUSTOM_DATA);
+        } else if (customData != null) {
+            CompoundTag extra = customData.copyTag();
+            stack.update(DataComponents.CUSTOM_DATA, CustomData.EMPTY, data -> data.update(tag -> {
+                for (String key : extra.keySet()) tag.put(key, extra.get(key).copy());
+            }));
         }
     }
 
@@ -81,7 +80,7 @@ public class RawGunTableResult {
         };
         if (raw.nbt != null) {
             result.getResult().update(DataComponents.CUSTOM_DATA, CustomData.EMPTY, data -> data.update(tag -> {
-                for (String key : raw.nbt.getAllKeys()) {
+                for (String key : raw.nbt.keySet()) {
                     Tag value = raw.nbt.get(key);
                     if (value != null) {
                         tag.put(key, value);

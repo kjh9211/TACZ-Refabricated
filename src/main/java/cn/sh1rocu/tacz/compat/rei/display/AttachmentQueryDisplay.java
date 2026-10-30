@@ -1,5 +1,8 @@
 package cn.sh1rocu.tacz.compat.rei.display;
 
+import net.minecraft.resources.Identifier;
+import java.util.Optional;
+import me.shedaniel.rei.api.common.display.DisplaySerializer;
 import cn.sh1rocu.tacz.compat.rei.REIClientPlugin;
 import cn.sh1rocu.tacz.compat.rei.entry.AttachmentQueryEntry;
 import me.shedaniel.rei.api.common.category.CategoryIdentifier;
@@ -38,5 +41,18 @@ public class AttachmentQueryDisplay implements Display {
     @Override
     public CategoryIdentifier<?> getCategoryIdentifier() {
         return REIClientPlugin.ATTACHMENT_QUERY;
+    }
+
+    /**
+     * 仅在客户端注册的展示项，无需在服务端与客户端之间序列化。
+     */
+    @Override
+    public DisplaySerializer<? extends Display> getSerializer() {
+        return null;
+    }
+
+    @Override
+    public Optional<Identifier> getDisplayLocation() {
+        return Optional.empty();
     }
 }

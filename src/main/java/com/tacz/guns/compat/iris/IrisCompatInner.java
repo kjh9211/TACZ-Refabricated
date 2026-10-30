@@ -1,14 +1,15 @@
 package com.tacz.guns.compat.iris;
 
-import net.irisshaders.batchedentityrendering.impl.FullyBufferedMultiBufferSource;
+import cn.sh1rocu.tacz.client.render.MultiBufferSource;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.shadows.ShadowRenderingState;
-import cn.sh1rocu.tacz.client.render.MultiBufferSource;
 
 public class IrisCompatInner {
+    /**
+     * TODO(26.3): Iris 的手部渲染改走提交式管线，不再暴露可直接写入的 BufferSource。
+     */
     public static MultiBufferSource getHandBufferSource() {
-        var renderer = net.irisshaders.iris.pathways.HandRenderer.INSTANCE;
-        return Iris.isPackInUseQuick() && renderer.isActive() ? renderer.getBufferSource() : null;
+        return null;
     }
 
     public static boolean isPackInUseQuick() {
@@ -19,11 +20,10 @@ public class IrisCompatInner {
         return ShadowRenderingState.areShadowsCurrentlyBeingRendered();
     }
 
+    /**
+     * 26.3 版 Iris 移除了 batchedentityrendering，无需手动 flush。
+     */
     public static boolean endBatch(MultiBufferSource bufferSource) {
-        if (bufferSource instanceof FullyBufferedMultiBufferSource fullyBufferedMultiBufferSource) {
-            fullyBufferedMultiBufferSource.endBatch();
-            return true;
-        }
         return false;
     }
 }

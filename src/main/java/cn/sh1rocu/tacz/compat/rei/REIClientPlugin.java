@@ -1,5 +1,7 @@
 package cn.sh1rocu.tacz.compat.rei;
 
+import com.tacz.guns.util.RecipeCompat;
+import net.minecraft.world.item.crafting.RecipeAccess;
 import cn.sh1rocu.tacz.compat.rei.category.AttachmentQueryCategory;
 import cn.sh1rocu.tacz.compat.rei.category.GunSmithTableCategory;
 import cn.sh1rocu.tacz.compat.rei.display.AttachmentQueryDisplay;
@@ -51,12 +53,12 @@ public class REIClientPlugin implements me.shedaniel.rei.api.client.plugins.REIC
     @Override
     public void registerDisplays(DisplayRegistry registry) {
         if (Minecraft.getInstance().level == null) return;
-        RecipeManager recipeManager = Minecraft.getInstance().level.getRecipeManager();
-        List<RecipeHolder<GunSmithTableRecipe>> recipes = recipeManager.getAllRecipesFor(ModRecipe.GUN_SMITH_TABLE_CRAFTING);
+        RecipeAccess recipeManager = Minecraft.getInstance().level.recipeAccess();
+        List<RecipeHolder<GunSmithTableRecipe>> recipes = RecipeCompat.getAllOfType(recipeManager, ModRecipe.GUN_SMITH_TABLE_CRAFTING);
 
         for (var entry : displays.entrySet()) {
             TimelessAPI.getCommonBlockIndex(entry.getKey()).ifPresent(blockIndex -> {
-                List<GunSmithTableRecipe> recipeList = blockIndex.getFilter().filter(recipes, RecipeHolder::id).stream().map(RecipeHolder::value).collect(Collectors.toList());
+                List<GunSmithTableRecipe> recipeList = blockIndex.getFilter().filter(recipes, holder -> holder.id().identifier()).stream().map(RecipeHolder::value).collect(Collectors.toList());
                 recipeList.removeIf(recipe -> blockIndex.getData().getTabs().stream().noneMatch(tab -> Objects.equals(tab.id(), recipe.getResult().getGroup())));
                 recipeList.forEach(recipe -> registry.add(new GunSmithTableDisplay(recipe, entry)));
             });

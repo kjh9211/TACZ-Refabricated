@@ -1,5 +1,8 @@
 package com.tacz.guns.item;
 
+import cn.sh1rocu.tacz.api.item.IComponentVerifier;
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import cn.sh1rocu.tacz.api.extension.IItem;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.builder.AmmoItemBuilder;
@@ -30,12 +33,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-public class AmmoItem extends Item implements AmmoItemDataAccessor, IItem {
+public class AmmoItem extends Item implements IComponentVerifier, AmmoItemDataAccessor, IItem {
     public AmmoItem() {
         super(new Properties());
     }
 
-    @Override
     public void verifyComponentsAfterLoad(@NotNull ItemStack stack) {
         TimelessAPI.getCommonAmmoIndex(this.getAmmoId(stack)).map(CommonAmmoIndex::getStackSize).ifPresent(maxStackSize ->
                 stack.set(DataComponents.MAX_STACK_SIZE, maxStackSize)
@@ -75,19 +77,19 @@ public class AmmoItem extends Item implements AmmoItemDataAccessor, IItem {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> components, TooltipFlag isAdvanced) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> components, TooltipFlag isAdvanced) {
         Identifier ammoId = this.getAmmoId(stack);
         TimelessAPI.getClientAmmoIndex(ammoId).ifPresent(index -> {
             String tooltipKey = index.getTooltipKey();
             if (tooltipKey != null) {
-                components.add(Component.translatable(tooltipKey).withStyle(ChatFormatting.GRAY));
+                components.accept(Component.translatable(tooltipKey).withStyle(ChatFormatting.GRAY));
             }
         });
 
         PackInfo packInfoObject = ClientAssetsManager.INSTANCE.getPackInfo(ammoId);
         if (packInfoObject != null) {
             MutableComponent component = Component.translatable(packInfoObject.getName()).withStyle(ChatFormatting.BLUE).withStyle(ChatFormatting.ITALIC);
-            components.add(component);
+            components.accept(component);
         }
     }
 }

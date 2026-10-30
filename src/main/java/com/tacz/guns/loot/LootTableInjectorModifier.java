@@ -19,7 +19,10 @@ public class LootTableInjectorModifier {
             return generatedLoot;
         }
 
-        Identifier lootTableId = context.getLevel().getServer().reloadableRegistries().get().registryOrThrow(Registries.LOOT_TABLE).getKey(table);
+        // 26.3 的 RegistryLookup 不再提供反查，按实例匹配找出当前战利品表的 ID
+        Identifier lootTableId = context.getLevel().getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE)
+                .listElements().filter(holder -> holder.value() == table).findFirst()
+                .map(holder -> holder.key().identifier()).orElse(null);
         if (lootTableId == null) {
             return generatedLoot;
         }

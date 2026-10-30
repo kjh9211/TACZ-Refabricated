@@ -1,5 +1,6 @@
 package com.tacz.guns.util;
 
+import net.minecraft.server.level.ServerLevel;
 import cn.sh1rocu.tacz.util.itemhandler.IItemHandler;
 import cn.sh1rocu.tacz.util.itemhandler.ItemHandlerHelper;
 import com.tacz.guns.api.TimelessAPI;
@@ -72,7 +73,7 @@ public final class GunAmmoUnloadHelper {
             } else {
                 ItemStack overflow = inventory == null ? ammoStack : ItemHandlerHelper.insertItemStacked(inventory, ammoStack, false);
                 if (!overflow.isEmpty()) {
-                    shooter.spawnAtLocation(overflow);
+                    shooter.spawnAtLocation((ServerLevel) shooter.level(), overflow);
                 }
             }
             remaining -= count;

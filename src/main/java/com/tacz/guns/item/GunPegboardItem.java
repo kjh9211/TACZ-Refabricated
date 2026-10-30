@@ -1,5 +1,7 @@
 package com.tacz.guns.item;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import com.tacz.guns.block.GunPegboardBlock;
 import com.tacz.guns.block.entity.GunPegboardBlockEntity;
 import net.minecraft.ChatFormatting;
@@ -21,11 +23,11 @@ public class GunPegboardItem extends BlockItem {
     }
 
     public static int getColor(ItemStack stack) {
-        return stack.getOrDefault(DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(-1, false)).rgb();
+        return stack.getOrDefault(DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(-1)).rgb();
     }
 
     public static void setColor(ItemStack stack, int color) {
-        stack.set(DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(color, false));
+        stack.set(DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(color));
     }
 
     public GunPegboardItem(Block block, Properties properties) {
@@ -55,9 +57,9 @@ public class GunPegboardItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("tooltip.tacz.gun_pegboard.dye").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.tacz.gun_pegboard.link_color").withStyle(ChatFormatting.GRAY));
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, tooltip, flag);
+        tooltip.accept(Component.translatable("tooltip.tacz.gun_pegboard.dye").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("tooltip.tacz.gun_pegboard.link_color").withStyle(ChatFormatting.GRAY));
     }
 }

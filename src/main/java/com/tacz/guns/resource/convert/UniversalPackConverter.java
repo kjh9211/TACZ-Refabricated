@@ -1,5 +1,6 @@
 package com.tacz.guns.resource.convert;
 
+import com.tacz.guns.util.NbtCompat;
 import cn.sh1rocu.tacz.util.VersionConverter;
 import com.google.gson.*;
 import com.google.gson.stream.JsonReader;
@@ -268,7 +269,7 @@ public final class UniversalPackConverter {
                 wrapper.add("functions", functions);
                 convertLoot(wrapper, null, "$", plan);
                 converted = wrapper.get("functions");
-                ConversionValidation.validate(LootItemFunctions.ROOT_CODEC, items.ops(), converted, plan, "$");
+                ConversionValidation.validate(LootItemFunctions.DIRECT_CODEC, items.ops(), converted, plan, "$");
             }
             if (converted.isJsonObject()) convertConditions(converted.getAsJsonObject(), "$", plan);
             rejectUnconvertedForge(converted, "$");
@@ -461,7 +462,7 @@ public final class UniversalPackConverter {
                         String functionType = fn.get("function").getAsString();
                         if (functionType.equals("minecraft:set_nbt")) {
                             CompoundTag oldTag = LegacyItemStackUpgrader.readNbt(fn.get("tag"));
-                            if (oldTag.getAllKeys().stream().anyMatch(VANILLA_NBT::contains)) {
+                            if (oldTag.keySet().stream().anyMatch(VANILLA_NBT::contains)) {
                                 throw fail(path + ".functions", "LOOT_NBT_SEMANTICS", "set_nbt with vanilla fields requires a context-preserving component adapter");
                             }
                             JsonObject components = items.upgradeComponents(item == null ? "minecraft:stick" : item, fn.get("tag"), plan, path + ".functions");
@@ -686,33 +687,33 @@ public final class UniversalPackConverter {
     private static CompoundTag upgradeCustomPredicate(CompoundTag input, String path, int depth) {
         if (depth > 16) throw fail(path, "NBT_PREDICATE", "Embedded predicate nesting exceeds 16 levels");
         CompoundTag output = input.copy();
-        for (String key : input.getAllKeys()) {
+        for (String key : input.keySet()) {
             if (VANILLA_NBT.contains(key))
                 throw fail(path + "." + key, "NBT_PREDICATE", "Vanilla component fields require a dedicated predicate adapter");
             if (!EMBEDDED_ATTACHMENTS.contains(key)) continue;
-            if (!input.contains(key, net.minecraft.nbt.Tag.TAG_COMPOUND))
+            if (!NbtCompat.contains(input, key, net.minecraft.nbt.Tag.TAG_COMPOUND))
                 throw fail(path + "." + key, "NBT_PREDICATE", "Attachment predicate must be a compound");
-            CompoundTag oldStack = input.getCompound(key);
+            CompoundTag oldStack = input.getCompoundOrEmpty(key);
             CompoundTag newStack = new CompoundTag();
-            for (String field : oldStack.getAllKeys()) {
+            for (String field : oldStack.keySet()) {
                 switch (field) {
                     case "id" -> {
-                        if (!oldStack.contains(field, net.minecraft.nbt.Tag.TAG_STRING))
+                        if (!NbtCompat.contains(oldStack, field, net.minecraft.nbt.Tag.TAG_STRING))
                             throw fail(path, "NBT_PREDICATE", "Attachment ID must be a string");
-                        Identifier.parse(oldStack.getString(field));
-                        newStack.putString("id", oldStack.getString(field));
+                        Identifier.parse(oldStack.getStringOr(field, ""));
+                        newStack.putString("id", oldStack.getStringOr(field, ""));
                     }
                     case "Count" -> {
-                        if (!oldStack.contains(field, net.minecraft.nbt.Tag.TAG_ANY_NUMERIC))
+                        if (!NbtCompat.contains(oldStack, field, NbtCompat.TAG_ANY_NUMERIC))
                             throw fail(path, "NBT_PREDICATE", "Attachment Count must be numeric");
-                        newStack.putInt("count", oldStack.getInt(field));
+                        newStack.putInt("count", oldStack.getIntOr(field, 0));
                     }
                     case "tag" -> {
-                        if (!oldStack.contains(field, net.minecraft.nbt.Tag.TAG_COMPOUND) || oldStack.getCompound(field).isEmpty()) {
+                        if (!NbtCompat.contains(oldStack, field, net.minecraft.nbt.Tag.TAG_COMPOUND) || oldStack.getCompoundOrEmpty(field).isEmpty()) {
                             throw fail(path, "NBT_PREDICATE", "Attachment NBT presence tests require a dedicated adapter");
                         }
                         CompoundTag components = new CompoundTag();
-                        components.put("minecraft:custom_data", upgradeCustomPredicate(oldStack.getCompound(field), path + "." + key + ".tag", depth + 1));
+                        components.put("minecraft:custom_data", upgradeCustomPredicate(oldStack.getCompoundOrEmpty(field), path + "." + key + ".tag", depth + 1));
                         newStack.put("components", components);
                     }
                     default ->

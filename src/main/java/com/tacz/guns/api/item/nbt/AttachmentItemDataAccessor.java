@@ -1,5 +1,6 @@
 package com.tacz.guns.api.item.nbt;
 
+import com.tacz.guns.util.NbtCompat;
 import com.tacz.guns.api.DefaultAssets;
 import com.tacz.guns.api.item.IAttachment;
 import net.minecraft.core.component.DataComponents;
@@ -22,7 +23,7 @@ public interface AttachmentItemDataAccessor extends IAttachment {
 
     // 仅检查给定的 CompoundTag 是否具有配件 ID ，不校验其是否存在
     static boolean isAttachmentLike(CompoundTag tag) {
-        return tag.contains(ATTACHMENT_ID_TAG, Tag.TAG_STRING);
+        return NbtCompat.contains(tag, ATTACHMENT_ID_TAG, Tag.TAG_STRING);
     }
 
     @Nonnull
@@ -31,7 +32,7 @@ public interface AttachmentItemDataAccessor extends IAttachment {
             return DefaultAssets.EMPTY_ATTACHMENT_ID;
         }
         if (isAttachmentLike(nbt)) {
-            Identifier attachmentId = Identifier.tryParse(nbt.getString(ATTACHMENT_ID_TAG));
+            Identifier attachmentId = Identifier.tryParse(nbt.getStringOr(ATTACHMENT_ID_TAG, ""));
             return Objects.requireNonNullElse(attachmentId, DefaultAssets.EMPTY_ATTACHMENT_ID);
         }
         return DefaultAssets.EMPTY_ATTACHMENT_ID;
@@ -41,8 +42,8 @@ public interface AttachmentItemDataAccessor extends IAttachment {
         if (nbt == null) {
             return 0;
         }
-        if (nbt.contains(ZOOM_NUMBER_TAG, Tag.TAG_INT)) {
-            return nbt.getInt(ZOOM_NUMBER_TAG);
+        if (NbtCompat.contains(nbt, ZOOM_NUMBER_TAG, Tag.TAG_INT)) {
+            return nbt.getIntOr(ZOOM_NUMBER_TAG, 0);
         }
         return 0;
     }
@@ -58,7 +59,7 @@ public interface AttachmentItemDataAccessor extends IAttachment {
     @Override
     @Nonnull
     default Identifier getAttachmentId(ItemStack attachmentStack) {
-        CompoundTag nbt = attachmentStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
+        CompoundTag nbt = attachmentStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).tag;
         return getAttachmentIdFromTag(nbt);
     }
 
@@ -74,9 +75,9 @@ public interface AttachmentItemDataAccessor extends IAttachment {
     @Override
     @Nullable
     default Identifier getSkinId(ItemStack attachmentStack) {
-        CompoundTag nbt = attachmentStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
-        if (nbt.contains(SKIN_ID_TAG, Tag.TAG_STRING)) {
-            return Identifier.tryParse(nbt.getString(SKIN_ID_TAG));
+        CompoundTag nbt = attachmentStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).tag;
+        if (NbtCompat.contains(nbt, SKIN_ID_TAG, Tag.TAG_STRING)) {
+            return Identifier.tryParse(nbt.getStringOr(SKIN_ID_TAG, ""));
         }
         return null;
     }
@@ -94,7 +95,7 @@ public interface AttachmentItemDataAccessor extends IAttachment {
 
     @Override
     default int getZoomNumber(ItemStack attachmentStack) {
-        CompoundTag nbt = attachmentStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
+        CompoundTag nbt = attachmentStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).tag;
         return getZoomNumberFromTag(nbt);
     }
 
@@ -107,17 +108,17 @@ public interface AttachmentItemDataAccessor extends IAttachment {
 
     @Override
     default boolean hasCustomLaserColor(ItemStack attachmentStack) {
-        CompoundTag nbt = attachmentStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
-        return nbt.contains(LASER_COLOR_TAG, Tag.TAG_INT);
+        CompoundTag nbt = attachmentStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).tag;
+        return NbtCompat.contains(nbt, LASER_COLOR_TAG, Tag.TAG_INT);
     }
 
     @Override
     default int getLaserColor(ItemStack attachmentStack) {
-        CompoundTag nbt = attachmentStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
+        CompoundTag nbt = attachmentStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).tag;
         if (!hasCustomLaserColor(attachmentStack)) {
             return 0xFF0000;
         }
-        return nbt.getInt(LASER_COLOR_TAG);
+        return nbt.getIntOr(LASER_COLOR_TAG, 0);
     }
 
     @Override

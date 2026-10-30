@@ -19,12 +19,12 @@ import net.minecraft.world.entity.Entity;
 
 public class NetworkHandler {
     private static <T extends CustomPacketPayload> void registerC2SPacket(CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec, ServerPlayNetworking.PlayPayloadHandler<T> handler) {
-        PayloadTypeRegistry.playC2S().register(type, streamCodec);
+        PayloadTypeRegistry.serverboundPlay().register(type, streamCodec);
         ServerPlayNetworking.registerGlobalReceiver(type, handler);
     }
 
     private static <T extends CustomPacketPayload> void registerS2CPacket(CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec) {
-        PayloadTypeRegistry.playS2C().register(type, streamCodec);
+        PayloadTypeRegistry.clientboundPlay().register(type, streamCodec);
     }
 
     @Environment(EnvType.CLIENT)
@@ -137,7 +137,7 @@ public class NetworkHandler {
 
     public static void sendToDimension(CustomPacketPayload message, final Entity centerEntity) {
         if (centerEntity.level() instanceof ServerLevel serverLevel) {
-            for (ServerPlayer player : PlayerLookup.world(serverLevel)) {
+            for (ServerPlayer player : PlayerLookup.level(serverLevel)) {
                 ServerPlayNetworking.send(player, message);
             }
         }

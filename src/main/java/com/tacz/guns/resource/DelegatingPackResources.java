@@ -3,11 +3,12 @@ package com.tacz.guns.resource;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.AbstractPackResources;
+import net.minecraft.server.packs.AbstractPackMetadataResources;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.PackMetadataResources;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.resources.IoSupplier;
@@ -16,8 +17,9 @@ import javax.annotation.Nullable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
+import java.util.stream.Stream;
 
-public class DelegatingPackResources extends AbstractPackResources implements Pack.ResourcesSupplier {
+public class DelegatingPackResources extends AbstractPackMetadataResources implements PackResources, Pack.ResourcesSupplier {
     private final PackMetadataSection packMeta;
     private final List<PackResources> delegates;
     private final Map<String, List<PackResources>> namespacesAssets;
@@ -44,8 +46,8 @@ public class DelegatingPackResources extends AbstractPackResources implements Pa
     @SuppressWarnings("unchecked")
     @Nullable
     @Override
-    public <T> T getMetadataSection(MetadataSectionSerializer<T> deserializer) throws IOException {
-        return deserializer.getMetadataSectionName().equals("pack") ? (T) this.packMeta : null;
+    public <T> T getMetadataSection(MetadataSectionType<T> type) throws IOException {
+        return type.name().equals("pack") ? (T) this.packMeta : null;
     }
 
     @Override
@@ -99,12 +101,12 @@ public class DelegatingPackResources extends AbstractPackResources implements Pa
     }
 
     @Override
-    public PackResources openPrimary(PackLocationInfo packLocationInfo) {
+    public PackMetadataResources openMetadata(PackLocationInfo packLocationInfo) {
         return this;
     }
 
     @Override
-    public PackResources openFull(PackLocationInfo packLocationInfo, Pack.Metadata metadata) {
-        return this;
+    public Stream<PackResources> openResources(PackLocationInfo packLocationInfo, Pack.Metadata metadata) {
+        return Stream.of(this);
     }
 }

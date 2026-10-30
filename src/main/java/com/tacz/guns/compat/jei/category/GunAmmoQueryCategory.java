@@ -37,6 +37,7 @@ public class GunAmmoQueryCategory implements IRecipeCategory<GunAmmoQueryEntry> 
 
     @Override
     public void draw(GunAmmoQueryEntry entry, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
+        bgDraw.draw(guiGraphics);
         Font font = Minecraft.getInstance().font;
         guiGraphics.text(font, AMMO_LABEL, (WIDTH - font.width(AMMO_LABEL)) / 2, 24, GuiCompat.textColor(0x555555), false);
     }
@@ -59,9 +60,13 @@ public class GunAmmoQueryCategory implements IRecipeCategory<GunAmmoQueryEntry> 
     }
 
     @Override
-    @SuppressWarnings("removal")
-    public IDrawable getBackground() {
-        return bgDraw;
+    public int getWidth() {
+        return bgDraw.getWidth();
+    }
+
+    @Override
+    public int getHeight() {
+        return bgDraw.getHeight();
     }
 
     @Override

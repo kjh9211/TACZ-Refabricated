@@ -7,6 +7,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
 import org.ladysnake.cca.api.v3.component.Component;
 import org.ladysnake.cca.api.v3.component.ComponentKey;
@@ -16,8 +20,13 @@ import java.util.Optional;
 
 public class DataHolderCapabilityProvider implements Component {
     public static final ComponentKey<DataHolderCapabilityProvider> CAPABILITY = ComponentRegistry.getOrCreate(Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "synced_entity_data"), DataHolderCapabilityProvider.class);
+    private final Entity entity;
     private final DataHolder holder = new DataHolder();
     private final LazyOptional<DataHolder> optional = LazyOptional.of(() -> this.holder);
+
+    public DataHolderCapabilityProvider(Entity entity) {
+        this.entity = entity;
+    }
 
     public void invalidate() {
         this.optional.invalidate();
@@ -45,8 +54,8 @@ public class DataHolderCapabilityProvider implements Component {
         this.holder.dataMap.clear();
         listTag.forEach(entryTag -> {
             CompoundTag keyTag = (CompoundTag) entryTag;
-            Identifier classKey = Identifier.tryParse(keyTag.getString("ClassKey"));
-            Identifier dataKey = Identifier.tryParse(keyTag.getString("DataKey"));
+            Identifier classKey = Identifier.tryParse(keyTag.getStringOr("ClassKey", ""));
+            Identifier dataKey = Identifier.tryParse(keyTag.getStringOr("DataKey", ""));
             Tag value = keyTag.get("Value");
             SyncedClassKey<?> syncedClassKey = SyncedEntityData.instance().getClassKey(classKey);
             if (syncedClassKey == null) {
@@ -63,13 +72,14 @@ public class DataHolderCapabilityProvider implements Component {
     }
 
     @Override
-    public void readFromNbt(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider provider) {
-        deserializeNBT(provider, tag.getList("DataHolder", Tag.TAG_COMPOUND));
+    public void readData(ValueInput input) {
+        Tag list = input.read("DataHolder", ExtraCodecs.NBT).orElse(null);
+        deserializeNBT(input.lookup(), list instanceof ListTag listTag ? listTag : new ListTag());
     }
 
     @Override
-    public void writeToNbt(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider provider) {
-        ListTag listTag = serializeNBT(provider);
-        tag.put("DataHolder", listTag);
+    public void writeData(ValueOutput output) {
+        // ValueOutput 不提供注册表，物品等数据需借助实体所在世界的注册表编码
+        output.store("DataHolder", ExtraCodecs.NBT, serializeNBT(entity.registryAccess()));
     }
 }

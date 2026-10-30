@@ -47,7 +47,7 @@ public final class VirtualOemAttachment {
     }
 
     public static boolean isMarked(ItemStack attachmentStack) {
-        CompoundTag tag = attachmentStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
-        return tag != null && tag.contains(VIRTUAL_OEM_TAG, Tag.TAG_BYTE) && tag.getBoolean(VIRTUAL_OEM_TAG);
+        CompoundTag tag = attachmentStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).tag;
+        return tag != null && NbtCompat.contains(tag, VIRTUAL_OEM_TAG, Tag.TAG_BYTE) && tag.getBooleanOr(VIRTUAL_OEM_TAG, false);
     }
 }

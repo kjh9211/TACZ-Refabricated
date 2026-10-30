@@ -1,5 +1,7 @@
 package com.tacz.guns.client.gui;
 
+import com.tacz.guns.util.RecipeCompat;
+import net.minecraft.world.item.crafting.RecipeAccess;
 import java.net.URI;
 
 import com.mojang.blaze3d.Blaze3D;
@@ -132,12 +134,12 @@ public class GunSmithTableScreen extends AbstractContainerScreen<GunSmithTableMe
         List<Pair<Identifier, Identifier>> recipeIds = Lists.newArrayList();
 
         if (Minecraft.getInstance().level != null) {
-            RecipeManager recipeManager = Minecraft.getInstance().level.getRecipeManager();
-            List<RecipeHolder<GunSmithTableRecipe>> recipeList = recipeManager.getAllRecipesFor(ModRecipe.GUN_SMITH_TABLE_CRAFTING);
+            RecipeAccess recipeManager = Minecraft.getInstance().level.recipeAccess();
+            List<RecipeHolder<GunSmithTableRecipe>> recipeList = RecipeCompat.getAllOfType(recipeManager, ModRecipe.GUN_SMITH_TABLE_CRAFTING);
             Set<String> namespaces = filterList != null ? filterList.namespaceList() : null;
             for (RecipeHolder<GunSmithTableRecipe> holder : recipeList) {
                 GunSmithTableRecipe recipe = holder.value();
-                Identifier id = holder.id();
+                Identifier id = holder.id().identifier();
                 if (namespaces != null && !namespaces.contains(id.getNamespace())) {
                     continue;
                 }
@@ -258,7 +260,7 @@ public class GunSmithTableScreen extends AbstractContainerScreen<GunSmithTableMe
     private void applyRequestedRecipeSelection() {
         Identifier recipeId = this.menu.consumeRecipeSelection();
         if (recipeId == null || this.minecraft.level == null
-                || !this.menu.canSelectRecipe(recipeId, this.minecraft.level.getRecipeManager())) {
+                || !this.menu.canSelectRecipe(recipeId, this.minecraft.level.recipeAccess())) {
             return;
         }
         RecipeHolder<GunSmithTableRecipe> recipe = this.getSelectedRecipe(recipeId);
@@ -292,8 +294,8 @@ public class GunSmithTableScreen extends AbstractContainerScreen<GunSmithTableMe
     @Nullable
     private RecipeHolder<GunSmithTableRecipe> getSelectedRecipe(Identifier recipeId) {
         if (Minecraft.getInstance().level != null) {
-            RecipeManager recipeManager = Minecraft.getInstance().level.getRecipeManager();
-            RecipeHolder<?> holder = recipeManager.byKey(recipeId).orElse(null);
+            RecipeAccess recipeManager = Minecraft.getInstance().level.recipeAccess();
+            RecipeHolder<?> holder = RecipeCompat.byKey(recipeManager, recipeId);
             if (holder != null && holder.value() instanceof GunSmithTableRecipe) {
                 return (RecipeHolder<GunSmithTableRecipe>) holder;
             }
@@ -404,7 +406,7 @@ public class GunSmithTableScreen extends AbstractContainerScreen<GunSmithTableMe
                         return;
                     }
                 }
-                ClientPlayNetworking.send(new ClientMessageCraft(this.selectedRecipe.id(), this.menu.containerId));
+                ClientPlayNetworking.send(new ClientMessageCraft(this.selectedRecipe.id().identifier(), this.menu.containerId));
             }
         }));
         craftButton.active = hasRecipe;
@@ -659,7 +661,7 @@ public class GunSmithTableScreen extends AbstractContainerScreen<GunSmithTableMe
 
             poseStack.popMatrix();
         } else {
-            Identifier recipeId = holder.id();
+            Identifier recipeId = holder.id().identifier();
             gui.text(font, Component.translatable("gui.tacz.gun_smith_table.error").withStyle(ChatFormatting.DARK_RED), leftPos + 6, topPos + 122, GuiCompat.textColor(0xAF0000), false);
             gui.text(font, Component.translatable("gui.tacz.gun_smith_table.error.id", recipeId.toString()).withStyle(ChatFormatting.DARK_RED), leftPos + 6, topPos + 134, GuiCompat.textColor(0xFFFFFF), false);
             PackInfo errorPackInfo = ClientAssetsManager.INSTANCE.getPackInfo(id);
@@ -686,7 +688,7 @@ public class GunSmithTableScreen extends AbstractContainerScreen<GunSmithTableMe
                 GunSmithTableIngredient smithTableIngredient = inputs.get(index);
                 Ingredient ingredient = smithTableIngredient.getIngredient();
 
-                ItemStack[] items = ingredient.getItems();
+                ItemStack[] items = RecipeCompat.displayStacks(ingredient, this.minecraft.level);
                 int itemIndex = ((int) (GunTime.nowMillis() / 1_000)) % items.length;
                 ItemStack item = items[itemIndex];
 
@@ -732,7 +734,7 @@ public class GunSmithTableScreen extends AbstractContainerScreen<GunSmithTableMe
                     continue;
                 }
 
-                ItemStack[] items = inputs.get(index).getIngredient().getItems();
+                ItemStack[] items = RecipeCompat.displayStacks(inputs.get(index).getIngredient(), this.minecraft.level);
                 if (items.length == 0) {
                     return;
                 }

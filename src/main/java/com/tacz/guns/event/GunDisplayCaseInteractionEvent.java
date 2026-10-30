@@ -36,9 +36,9 @@ public class GunDisplayCaseInteractionEvent {
 
         InteractionResult result = InteractionResult.PASS;
 
-//        event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide()));
+//        event.setCancellationResult(InteractionResult.SUCCESS);
 //        event.setCanceled(true);
-        result = InteractionResult.sidedSuccess(level.isClientSide());
+        result = InteractionResult.SUCCESS;
         displayCaseBlock.toggleLockFromInteraction(level, pos, state);
 
         return result;

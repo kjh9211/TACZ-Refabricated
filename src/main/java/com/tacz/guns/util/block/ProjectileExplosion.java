@@ -1,13 +1,10 @@
 package com.tacz.guns.util.block;
 
-import cn.sh1rocu.tacz.mixin.common.accessor.ExplosionAccessor;
-import com.google.common.collect.Sets;
 import com.tacz.guns.config.common.AmmoConfig;
 import com.tacz.guns.util.EntityUtil;
 import com.tacz.guns.util.HitboxHelper;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -18,7 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
@@ -30,11 +27,13 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Optional;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
-public class ProjectileExplosion extends Explosion {
+public class ProjectileExplosion extends ServerExplosion {
     private static final ExplosionDamageCalculator DEFAULT_CONTEXT = new ExplosionDamageCalculator();
-    private final Level level;
+    private final ServerLevel level;
     private final double x;
     private final double y;
     private final double z;
@@ -44,9 +43,13 @@ public class ProjectileExplosion extends Explosion {
     private final Entity owner;
     private final Entity exploder;
     private final ExplosionDamageCalculator damageCalculator;
+    private final boolean fire;
+    private final Explosion.BlockInteraction mode;
 
-    public ProjectileExplosion(Level level, Entity owner, Entity exploder, @Nullable DamageSource source, @Nullable ExplosionDamageCalculator damageCalculator, double x, double y, double z, float power, float radius, boolean knockback, Explosion.BlockInteraction mode) {
-        super(level, exploder, source, damageCalculator, x, y, z, radius, AmmoConfig.EXPLOSIVE_AMMO_FIRE.get(), mode, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION, SoundEvents.GENERIC_EXPLODE);
+    public ProjectileExplosion(ServerLevel level, Entity owner, Entity exploder, @Nullable DamageSource source, @Nullable ExplosionDamageCalculator damageCalculator, double x, double y, double z, float power, float radius, boolean knockback, Explosion.BlockInteraction mode) {
+        super(level, exploder, source, damageCalculator, new Vec3(x, y, z), radius, AmmoConfig.EXPLOSIVE_AMMO_FIRE.get(), mode);
+        this.fire = AmmoConfig.EXPLOSIVE_AMMO_FIRE.get();
+        this.mode = mode;
         this.level = level;
         this.x = x;
         this.y = y;
@@ -59,14 +62,17 @@ public class ProjectileExplosion extends Explosion {
         this.knockback = knockback;
     }
 
+    /**
+     * 返回被炸方块数量（与 ServerExplosion#explode 一致，用于客户端爆炸包）。
+     */
     @Override
-    public void explode() {
+    public int explode() {
         // 防止直接调用时使用无效半径进行爆炸计算
         if (!Float.isFinite(this.radius) || this.radius <= 0) {
-            return;
+            return 0;
         }
         this.level.gameEvent(this.exploder, GameEvent.EXPLODE, BlockPos.containing(this.x, this.y, this.z));
-        Set<BlockPos> set = Sets.newHashSet();
+        Set<BlockPos> set = new LinkedHashSet<>();
         int i = 16;
 
         for (int x = 0; x < i; ++x) {
@@ -80,7 +86,7 @@ public class ProjectileExplosion extends Explosion {
                         d0 /= d3;
                         d1 /= d3;
                         d2 /= d3;
-                        float f = this.radius * (0.7F + this.level.random.nextFloat() * 0.6F);
+                        float f = this.radius * (0.7F + this.level.getRandom().nextFloat() * 0.6F);
                         double blockX = this.x;
                         double blockY = this.y;
                         double blockZ = this.z;
@@ -111,7 +117,7 @@ public class ProjectileExplosion extends Explosion {
             }
         }
 
-        this.getToBlow().addAll(set);
+        List<BlockPos> toBlow = new ArrayList<>(set);
         float radius = this.radius;
         int minX = Mth.floor(this.x - (double) radius - 1.0D);
         int maxX = Mth.floor(this.x + (double) radius + 1.0D);
@@ -186,7 +192,7 @@ public class ProjectileExplosion extends Explosion {
             }
 
             double damage = 1.0D - strength;
-            entity.hurt(((ExplosionAccessor) this).tacz$getDamageSource(), (float) damage * this.power);
+            entity.hurtServer(this.level, this.getDamageSource(), (float) damage * this.power);
 
             if (entity instanceof LivingEntity livingEntity) {
                 damage *= (1.0F - livingEntity.getAttributeValue(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE));
@@ -203,5 +209,12 @@ public class ProjectileExplosion extends Explosion {
                 }
             }
         }
+        if (this.mode != Explosion.BlockInteraction.KEEP) {
+            this.interactWithBlocks(toBlow);
+        }
+        if (this.fire) {
+            this.createFire(toBlow);
+        }
+        return toBlow.size();
     }
 }

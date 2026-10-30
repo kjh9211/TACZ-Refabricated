@@ -1,5 +1,6 @@
 package com.tacz.guns.api.util;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -7,12 +8,14 @@ import net.minecraft.world.entity.player.Player;
 @SuppressWarnings("unused")
 public record LuaEntityAccessor(LivingEntity entity) {
     public void sendSystemMessage(Component message) {
-        entity.sendSystemMessage(message);
+        if (entity instanceof Player player) {
+            player.sendSystemMessage(message);
+        }
     }
 
     public void sendActionBar(Component message) {
         if (entity instanceof Player player) {
-            player.displayClientMessage(message, true);
+            player.sendOverlayMessage(message);
         }
     }
 
@@ -21,7 +24,8 @@ public record LuaEntityAccessor(LivingEntity entity) {
     }
 
     public boolean hurt(float amount) {
-        return entity.hurt(entity.level().damageSources().generic(), amount);
+        return entity.level() instanceof ServerLevel serverLevel
+                && entity.hurtServer(serverLevel, entity.level().damageSources().generic(), amount);
     }
 
     public Component literal(String text) {

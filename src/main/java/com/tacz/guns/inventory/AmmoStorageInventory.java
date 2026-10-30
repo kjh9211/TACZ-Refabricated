@@ -7,12 +7,10 @@ import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
@@ -245,37 +243,32 @@ public class AmmoStorageInventory implements IItemHandler {
         return used == 0 ? 0 : (int) (14L * Math.min(used, capacity) / capacity + 1);
     }
 
-    public ListTag save(HolderLookup.Provider registries) {
-        ListTag result = new ListTag();
+    public void save(ValueOutput.ValueOutputList list) {
         for (int slot = 0; slot < entries.length; slot++) {
             Entry entry = entries[slot];
             if (entry != null) {
-                CompoundTag tag = new CompoundTag();
+                ValueOutput tag = list.addChild();
                 tag.putByte("Slot", (byte) slot);
-                tag.put("Stack", entry.sample.saveOptional(registries));
+                tag.store("Stack", ItemStack.OPTIONAL_CODEC, entry.sample);
                 tag.putLong("Count", entry.count);
-                result.add(tag);
             }
         }
-        return result;
     }
 
     /**
      * Restores saved stock, including excess capacity, without invoking world updates.
      */
-    public void load(ListTag list, HolderLookup.Provider registries) {
+    public void load(ValueInput.ValueInputList list) {
         Arrays.fill(entries, null);
         BitSet seenSlots = new BitSet(entries.length);
-        for (int i = 0; i < list.size(); i++) {
-            CompoundTag tag = list.getCompound(i);
-            int oldSlot = tag.getInt("Slot");
-            if (!tag.contains("Slot", Tag.TAG_ANY_NUMERIC) || oldSlot < 0 || oldSlot >= entries.length
-                    || seenSlots.get(oldSlot) || !tag.contains("Stack", Tag.TAG_COMPOUND)) {
+        for (ValueInput tag : list) {
+            int oldSlot = tag.getIntOr("Slot", -1);
+            if (oldSlot < 0 || oldSlot >= entries.length || seenSlots.get(oldSlot)) {
                 continue;
             }
             try {
-                ItemStack sample = ItemStack.parseOptional(registries, tag.getCompound("Stack"));
-                long count = tag.getLong("Count");
+                ItemStack sample = tag.read("Stack", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+                long count = tag.getLongOr("Count", 0L);
                 if (sample.isEmpty() || count <= 0 || !validator.test(sample)) {
                     continue;
                 }

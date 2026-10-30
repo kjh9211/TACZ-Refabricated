@@ -3,7 +3,7 @@ package com.tacz.guns.client.event;
 import cn.sh1rocu.simplebedrockmodel.api.event.ViewportEvent;
 import cn.sh1rocu.tacz.api.event.ComputeFovModifierEvent;
 import com.github.exopandora.shouldersurfing.api.client.IShoulderSurfingCamera;
-import com.github.exopandora.shouldersurfing.api.client.ShoulderSurfing;
+import com.github.exopandora.shouldersurfing.api.client.IShoulderSurfing;
 import com.tacz.guns.api.DefaultAssets;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.client.event.BeforeRenderHandEvent;
@@ -95,7 +95,7 @@ public class CameraSetupEvent {
         if (!event.usedConfiguredFov()) {
             return; // 只修改世界渲染的 fov，因此如果是手部渲染 fov 事件，则返回
         }
-        Entity entity = event.getCamera().getEntity();
+        Entity entity = event.getCamera().entity();
         if (entity instanceof LivingEntity livingEntity) {
             ItemStack stack = KeepingItemRenderer.getRenderer().getCurrentItem();
             if (!(stack.getItem() instanceof IGun iGun)) {
@@ -117,7 +117,7 @@ public class CameraSetupEvent {
         if (event.usedConfiguredFov()) {
             return; // 只修改手部物品的 fov，因此如果是世界渲染 fov 事件，则返回
         }
-        Entity entity = event.getCamera().getEntity();
+        Entity entity = event.getCamera().entity();
         if (entity instanceof LivingEntity livingEntity) {
             ItemStack stack = KeepingItemRenderer.getRenderer().getCurrentItem();
             if (!(stack.getItem() instanceof IGun iGun)) {
@@ -220,8 +220,8 @@ public class CameraSetupEvent {
         long timeTotal = GunTime.nowMillis() - shootTimeStamp;
         if (shootTimeStamp >= 0 && timeTotal >= 0 && pitchSplineFunction != null && pitchSplineFunction.isValidPoint(timeTotal)) {
             double value = pitchSplineFunction.value(timeTotal);
-            if (ShoulderSurfingCompat.isInstalled() && ShoulderSurfing.getInstance().isShoulderSurfing()) {
-                IShoulderSurfingCamera camera = ShoulderSurfing.getInstance().getCamera();
+            if (ShoulderSurfingCompat.isInstalled() && IShoulderSurfing.getInstance().isShoulderSurfing()) {
+                IShoulderSurfingCamera camera = IShoulderSurfing.getInstance().getCamera();
                 camera.setXRot(camera.getXRot() - (float) (value - xRotO));
             } else {
                 player.setXRot(player.getXRot() - (float) (value - xRotO));
@@ -230,8 +230,8 @@ public class CameraSetupEvent {
         }
         if (shootTimeStamp >= 0 && timeTotal >= 0 && yawSplineFunction != null && yawSplineFunction.isValidPoint(timeTotal)) {
             double value = yawSplineFunction.value(timeTotal);
-            if (ShoulderSurfingCompat.isInstalled() && ShoulderSurfing.getInstance().isShoulderSurfing()) {
-                IShoulderSurfingCamera camera = ShoulderSurfing.getInstance().getCamera();
+            if (ShoulderSurfingCompat.isInstalled() && IShoulderSurfing.getInstance().isShoulderSurfing()) {
+                IShoulderSurfingCamera camera = IShoulderSurfing.getInstance().getCamera();
                 camera.setYRot(camera.getYRot() - (float) (value - yRotO));
             } else {
                 player.setYRot(player.getYRot() - (float) (value - yRotO));

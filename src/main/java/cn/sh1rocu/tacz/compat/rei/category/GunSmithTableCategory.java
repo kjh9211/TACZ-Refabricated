@@ -1,5 +1,7 @@
 package cn.sh1rocu.tacz.compat.rei.category;
 
+import net.minecraft.client.Minecraft;
+import com.tacz.guns.util.RecipeCompat;
 import cn.sh1rocu.tacz.compat.rei.display.GunSmithTableDisplay;
 import com.tacz.guns.crafting.GunSmithTableIngredient;
 import com.tacz.guns.crafting.GunSmithTableRecipe;
@@ -75,7 +77,7 @@ public class GunSmithTableCategory implements DisplayCategory<GunSmithTableDispl
     private List<EntryStack<ItemStack>> getInput(List<GunSmithTableIngredient> inputs, int index) {
         if (index < inputs.size()) {
             GunSmithTableIngredient ingredient = inputs.get(index);
-            ItemStack[] items = ingredient.getIngredient().getItems();
+            ItemStack[] items = RecipeCompat.displayStacks(ingredient.getIngredient(), Minecraft.getInstance().level);
             return Arrays.stream(items).map(stack -> EntryStack.of(VanillaEntryTypes.ITEM, stack.copyWithCount(ingredient.getCount()))).toList();
         }
         return Collections.singletonList(EntryStack.of(VanillaEntryTypes.ITEM, ItemStack.EMPTY));

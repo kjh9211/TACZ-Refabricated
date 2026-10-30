@@ -1,5 +1,6 @@
 package cn.sh1rocu.tacz.mixin.common;
 
+import com.tacz.guns.util.NbtCompat;
 import cn.sh1rocu.tacz.api.event.EntityRemoveEvent;
 import cn.sh1rocu.tacz.api.extension.IEntityPersistentData;
 import net.minecraft.nbt.CompoundTag;
@@ -20,7 +21,7 @@ public class EntityMixin implements IEntityPersistentData {
 
     @Inject(method = "remove", at = @At("TAIL"))
     private void remove(Entity.RemovalReason reason, CallbackInfo ci) {
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             EntityRemoveEvent event = new EntityRemoveEvent((Entity) (Object) this);
             EntityRemoveEvent.EVENT.invoker().onEntityRemove(event);
         }
@@ -47,8 +48,8 @@ public class EntityMixin implements IEntityPersistentData {
 
     @Inject(method = "load", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;readAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V"))
     private void tacz$loadPersistentData(CompoundTag nbt, CallbackInfo ci) {
-        if (nbt.contains("NeoForgeData", 10)) {
-            tacz$persistentData = nbt.getCompound("NeoForgeData");
+        if (NbtCompat.contains(nbt, "NeoForgeData", 10)) {
+            tacz$persistentData = nbt.getCompoundOrEmpty("NeoForgeData");
         }
     }
 }

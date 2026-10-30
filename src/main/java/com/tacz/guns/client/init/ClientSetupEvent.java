@@ -22,11 +22,9 @@ import com.tacz.guns.inventory.tooltip.*;
 import com.tacz.guns.item.AmmoBoxItem;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -61,7 +59,7 @@ public class ClientSetupEvent {
 
     public static void registerClientTooltips() {
         // 注册文本提示
-        TooltipComponentCallback.EVENT.register(tooltip -> {
+        ClientTooltipComponentCallback.EVENT.register(tooltip -> {
             if (tooltip instanceof GunTooltip gunTooltip) {
                 return new ClientGunTooltip(gunTooltip);
             }
@@ -94,10 +92,8 @@ public class ClientSetupEvent {
         // 注册自己的的硬编码第三人称动画
         ThirdPersonManager.registerDefault();
 
-        // 注册颜色
-        ColorProviderRegistry.ITEM.register(AmmoBoxItem::getColor, ModItems.AMMO_BOX);
-
-        BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.GUN_DISPLAY_CASE, RenderType.cutout());
+        // 弹药盒染色改由 assets/tacz/items/ammo_box.json 的 dye 着色声明；
+        // 26.3 的区块渲染层由贴图透明度自动判定，展示柜不再需要手动注册 cutout
 
         // 初始化自己的枪包下载器
 //       ClientGunPackDownloadManager.init();
@@ -131,7 +127,7 @@ public class ClientSetupEvent {
             }
 
             @Override
-            public CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager resourceManager, ProfilerFiller preparationProfiler, ProfilerFiller reloadProfiler, Executor backgroundExecutor, Executor gameExecutor) {
+            public CompletableFuture<Void> reload(SharedState sharedState, Executor backgroundExecutor, PreparationBarrier barrier, Executor gameExecutor) {
                 return barrier.wait(Void.TYPE).thenRunAsync(SoundPlayManager::clearSoundResourceCache, gameExecutor);
             }
         });

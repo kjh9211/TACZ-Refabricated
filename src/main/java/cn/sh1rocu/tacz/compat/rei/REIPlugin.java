@@ -1,10 +1,11 @@
 package cn.sh1rocu.tacz.compat.rei;
 
+import me.shedaniel.rei.api.common.plugins.REICommonPlugin;
 import com.tacz.guns.api.item.gun.GunItemManager;
 import com.tacz.guns.init.ModItems;
 import me.shedaniel.rei.api.common.entry.comparison.ItemComparatorRegistry;
 
-public class REIPlugin implements me.shedaniel.rei.api.common.plugins.REIPlugin<REIPlugin> {
+public class REIPlugin implements REICommonPlugin {
     @Override
     public void registerItemComparators(ItemComparatorRegistry registry) {
         registry.register(REISubtype.getAmmoSubtype(), ModItems.AMMO);
@@ -15,8 +16,4 @@ public class REIPlugin implements me.shedaniel.rei.api.common.plugins.REIPlugin<
     }
 
 
-    @Override
-    public Class<REIPlugin> getPluginProviderClass() {
-        return REIPlugin.class;
-    }
 }

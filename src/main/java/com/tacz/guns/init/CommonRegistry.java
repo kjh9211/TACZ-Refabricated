@@ -19,8 +19,7 @@ public final class CommonRegistry {
         AddPackFindersEvent.CALLBACK.register(CommonRegistry::onAddPackFinders);
         ModSyncedEntityData.init();
         registerCriteria();
-        CauldronInteraction.WATER.map().put(ModItems.GUN_PEGBOARD, CauldronInteraction.DYED_ITEM);
-        CauldronInteraction.WATER.map().put(ModItems.GLOW_GUN_PEGBOARD, CauldronInteraction.DYED_ITEM);
+        // 炼药锅洗色改由物品标签 minecraft:cauldron_can_remove_dye 声明
     }
 
     public static void registerCriteria() {

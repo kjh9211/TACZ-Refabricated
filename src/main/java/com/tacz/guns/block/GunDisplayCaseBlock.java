@@ -1,6 +1,8 @@
 package com.tacz.guns.block;
 
-import com.mojang.serialization.MapCodec;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.block.entity.GunDisplayCaseBlockEntity;
 import com.tacz.guns.config.util.GunPegboardItemConfigRead;
@@ -25,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.BlockHitResult;
@@ -39,9 +41,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class GunDisplayCaseBlock extends BaseEntityBlock {
-    public static final MapCodec<GunDisplayCaseBlock> CODEC = simpleCodec(GunDisplayCaseBlock::new);
-
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LOCKED = BooleanProperty.create("locked");
     public static final BooleanProperty LEFT = BooleanProperty.create("left");
     public static final BooleanProperty RIGHT = BooleanProperty.create("right");
@@ -88,7 +88,7 @@ public class GunDisplayCaseBlock extends BaseEntityBlock {
     );
 
     public GunDisplayCaseBlock() {
-        this(Properties.of().mapColor(MapColor.METAL).sound(SoundType.GLASS).strength(0.5F, 1200.0F).noOcclusion().pushReaction(PushReaction.DESTROY));
+        this(Properties.of().mapColor(MapColor.METAL).sound(SoundType.GLASS).strength(0.5F, 1200.0F).noOcclusion().pushReaction(PushReaction.POPPED));
     }
 
     public GunDisplayCaseBlock(Properties properties) {
@@ -100,11 +100,6 @@ public class GunDisplayCaseBlock extends BaseEntityBlock {
                 .setValue(RIGHT, false)
                 .setValue(UP, false)
                 .setValue(DOWN, false));
-    }
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -137,7 +132,7 @@ public class GunDisplayCaseBlock extends BaseEntityBlock {
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState facingState, LevelAccessor level, BlockPos currentPos, BlockPos facingPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos currentPos, Direction direction, BlockPos facingPos, BlockState facingState, RandomSource random) {
         BooleanProperty property = propertyForDirection(state.getValue(FACING), direction);
         if (property != null && state.getValue(property) && !connectsTo(state, facingState)) {
             return state.setValue(property, false);
@@ -156,13 +151,7 @@ public class GunDisplayCaseBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         InteractionResult result = interact(state, level, pos, player, hand, hit);
-        return switch (result) {
-            case SUCCESS, SUCCESS_NO_ITEM_USED -> InteractionResult.SUCCESS;
-            case CONSUME -> InteractionResult.CONSUME;
-            case CONSUME_PARTIAL -> InteractionResult.CONSUME_PARTIAL;
-            case FAIL -> InteractionResult.FAIL;
-            default -> InteractionResult.TRY_WITH_EMPTY_HAND;
-        };
+        return result == InteractionResult.PASS ? InteractionResult.TRY_WITH_EMPTY_HAND : result;
     }
 
     @Override
@@ -178,10 +167,10 @@ public class GunDisplayCaseBlock extends BaseEntityBlock {
                 return InteractionResult.PASS;
             }
             toggleLockFromInteraction(level, pos, state);
-            return InteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
         if (state.getValue(LOCKED)) {
-            return held.isEmpty() || holdingGun ? InteractionResult.sidedSuccess(level.isClientSide()) : InteractionResult.PASS;
+            return held.isEmpty() || holdingGun ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
 
         int slot = GunDisplayCaseSlotHelper.getSlot(state, pos, hit.getLocation());
@@ -247,17 +236,6 @@ public class GunDisplayCaseBlock extends BaseEntityBlock {
             case NORTH -> NORTH_OPEN_SHAPE;
             default -> Shapes.block();
         };
-    }
-
-    @Override
-    public void onRemove(BlockState oldState, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!oldState.is(newState.getBlock())) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof GunDisplayCaseBlockEntity displayCase) {
-                displayCase.dropAllItems();
-            }
-        }
-        super.onRemove(oldState, level, pos, newState, movedByPiston);
     }
 
     @Override

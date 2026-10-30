@@ -13,6 +13,7 @@
     "common.BlockBehaviourMixin",
     "common.BundlePacketMixin",
     "common.EntityMixin",
+    "common.ItemStackMixin",
     "common.LivingEntityMixin",
     "common.LootTableMixin",
     "common.PackRepositoryMixin",
@@ -25,12 +26,10 @@
     "common.ServerLevelMixin",
     "common.ServerPacksSourceMixin",
     "common.accessor.BlockableEventLoopAccessor",
-    "common.accessor.ExplosionAccessor",
     "common.itemhandler.AbstractHorseMixin",
     "common.itemhandler.LivingEntityMixin",
     "common.itemhandler.PlayerMixin",
     "compat.carryon.ConfigLoaderMixin",
-    "compat.controllable.BindingContextMixin",
     "compat.tweakeroo.ItemMixin"
   ],
   "client": [

@@ -1,11 +1,12 @@
 package com.tacz.guns.crafting;
 
-import com.tacz.guns.init.ModRecipe;
+import com.mojang.serialization.MapCodec;
 import com.tacz.guns.item.GunPegboardItem;
-import net.minecraft.world.item.DyeItem;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -15,9 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GunPegboardDyeRecipe extends CustomRecipe {
-    public GunPegboardDyeRecipe(CraftingBookCategory category) {
-        super(category);
-    }
+    public static final GunPegboardDyeRecipe INSTANCE = new GunPegboardDyeRecipe();
+    public static final RecipeSerializer<GunPegboardDyeRecipe> SERIALIZER = new RecipeSerializer<>(MapCodec.unit(INSTANCE), StreamCodec.unit(INSTANCE));
 
     @Override
     public boolean matches(CraftingInput container, Level level) {
@@ -29,7 +29,7 @@ public class GunPegboardDyeRecipe extends CustomRecipe {
             if (stack.getItem() instanceof GunPegboardItem) {
                 if (pegboard) return false;
                 pegboard = true;
-            } else if (stack.getItem() instanceof DyeItem) {
+            } else if (stack.has(DataComponents.DYE)) {
                 dye = true;
             } else {
                 return false;
@@ -39,16 +39,16 @@ public class GunPegboardDyeRecipe extends CustomRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingInput container, net.minecraft.core.HolderLookup.Provider registryAccess) {
+    public ItemStack assemble(CraftingInput container) {
         ItemStack pegboard = ItemStack.EMPTY;
-        List<DyeItem> dyes = new ArrayList<>();
+        List<DyeColor> dyes = new ArrayList<>();
         for (int slot = 0; slot < container.size(); slot++) {
             ItemStack stack = container.getItem(slot);
             if (stack.isEmpty()) continue;
             if (stack.getItem() instanceof GunPegboardItem && pegboard.isEmpty()) {
                 pegboard = stack;
-            } else if (stack.getItem() instanceof DyeItem dye) {
-                dyes.add(dye);
+            } else if (stack.has(DataComponents.DYE)) {
+                dyes.add(stack.get(DataComponents.DYE));
             } else {
                 return ItemStack.EMPTY;
             }
@@ -57,12 +57,7 @@ public class GunPegboardDyeRecipe extends CustomRecipe {
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return width * height >= 2;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
-        return ModRecipe.GUN_PEGBOARD_DYE_RECIPE_SERIALIZER;
+    public RecipeSerializer<GunPegboardDyeRecipe> getSerializer() {
+        return SERIALIZER;
     }
 }

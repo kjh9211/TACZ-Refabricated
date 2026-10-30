@@ -1,5 +1,7 @@
 package com.tacz.guns.init;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import com.tacz.guns.GunMod;
 import com.tacz.guns.api.item.gun.GunItemManager;
 import com.tacz.guns.item.*;
@@ -42,8 +44,8 @@ public class ModItems {
     public static Item AMMO_STORAGE_DIAMOND = register("ammo_storage_diamond", new AmmoStorageBlockItem(ModBlocks.AMMO_STORAGE_DIAMOND));
     public static Item GUN_DISPLAY_CASE = register("gun_display_case", new BlockItem(ModBlocks.GUN_DISPLAY_CASE, new Item.Properties()) {
         @Override
-        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-            tooltip.add(Component.translatable("tooltip.tacz.gun_display_case").withStyle(ChatFormatting.GRAY));
+        public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
+            tooltip.accept(Component.translatable("tooltip.tacz.gun_display_case").withStyle(ChatFormatting.GRAY));
         }
     });
     public static Item AMMO_BOX = register("ammo_box", new AmmoBoxItem());

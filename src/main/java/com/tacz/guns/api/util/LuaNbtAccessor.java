@@ -1,5 +1,6 @@
 package com.tacz.guns.api.util;
 
+import com.tacz.guns.util.NbtCompat;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -27,7 +28,7 @@ public record LuaNbtAccessor(CompoundTag nbt) {
     }
 
     public boolean contains(String key, int type) {
-        return nbt.contains(key, type);
+        return NbtCompat.contains(nbt, key, type);
     }
 
     public LuaNbtAccessor newCompoundTag() {
@@ -35,34 +36,34 @@ public record LuaNbtAccessor(CompoundTag nbt) {
     }
 
     public int getInt(String key) {
-        return nbt.getInt(key);
+        return nbt.getIntOr(key, 0);
     }
 
     public double getDouble(String key) {
-        return nbt.getDouble(key);
+        return nbt.getDoubleOr(key, 0D);
     }
 
     public float getFloat(String key) {
-        return nbt.getFloat(key);
+        return nbt.getFloatOr(key, 0F);
     }
 
     public long getLong(String key) {
-        return nbt.getLong(key);
+        return nbt.getLongOr(key, 0L);
     }
 
     public String getString(String key) {
-        return nbt.getString(key);
+        return nbt.getStringOr(key, "");
     }
 
     public boolean getBoolean(CompoundTag nbt, String key) {
-        return nbt.getBoolean(key);
+        return nbt.getBooleanOr(key, false);
     }
 
     public LuaNbtAccessor getCompound(String key) {
-        if (!nbt.contains(key, Tag.TAG_COMPOUND)) {
+        if (!NbtCompat.contains(nbt, key, Tag.TAG_COMPOUND)) {
             return null;
         }
-        return from(nbt.getCompound(key));
+        return from(nbt.getCompoundOrEmpty(key));
     }
 
     public void putInt(String key, int value) {

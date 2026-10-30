@@ -27,11 +27,11 @@ public final class VariantHelper {
         if (attachment.isEmpty()) {
             return null;
         }
-        CompoundTag tag = attachment.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
-        if (tag == null || !tag.contains(VARIANT_TAG, Tag.TAG_STRING)) {
+        CompoundTag tag = attachment.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).tag;
+        if (tag == null || !NbtCompat.contains(tag, VARIANT_TAG, Tag.TAG_STRING)) {
             return null;
         }
-        return Identifier.tryParse(tag.getString(VARIANT_TAG));
+        return Identifier.tryParse(tag.getStringOr(VARIANT_TAG, ""));
     }
 
     public static boolean hasVariant(ItemStack attachment) {

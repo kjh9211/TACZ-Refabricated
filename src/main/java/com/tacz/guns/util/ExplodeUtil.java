@@ -8,6 +8,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.Level;
+
+import java.util.Optional;
 
 public class ExplodeUtil {
     public static void createExplosion(Entity owner, Entity exploder, float damage, float radius, boolean knockback, boolean destroy, Vec3 hitPos) {
@@ -33,15 +38,12 @@ public class ExplodeUtil {
 //            return;
 //        }
         // 执行爆炸逻辑
-        explosion.explode();
-        explosion.finalizeExplosion(true);
-        if (mode == Explosion.BlockInteraction.KEEP) {
-            explosion.clearToBlow();
-        }
+        int blockCount = explosion.explode();
         // 客户端发包，发送爆炸相关信息
         level.players().stream().filter(player -> Mth.sqrt((float) player.distanceToSqr(hitPos)) < AmmoConfig.EXPLOSIVE_AMMO_VISIBLE_DISTANCE.get()).forEach(player -> {
-            ClientboundExplodePacket packet = new ClientboundExplodePacket(hitPos.x(), hitPos.y(), hitPos.z(), radius, explosion.getToBlow(), explosion.getHitPlayers().get(player),
-                    mode, explosion.getSmallExplosionParticles(), explosion.getLargeExplosionParticles(), explosion.getExplosionSound());
+            ClientboundExplodePacket packet = new ClientboundExplodePacket(hitPos, radius, blockCount, Optional.ofNullable(explosion.getHitPlayers().get(player)),
+                    explosion.isSmall() ? ParticleTypes.EXPLOSION : ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE,
+                    Level.DEFAULT_EXPLOSION_BLOCK_PARTICLES, true);
             player.connection.send(packet);
         });
     }

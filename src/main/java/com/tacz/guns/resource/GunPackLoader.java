@@ -18,6 +18,7 @@ import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
@@ -94,7 +95,7 @@ public enum GunPackLoader implements RepositorySource {
         }
 
         PackLocationInfo info = new PackLocationInfo("tacz_resources", Component.literal("TACZ Resources"), PackSource.BUILT_IN, Optional.empty());
-        PackMetadataSection meta = new PackMetadataSection(Component.translatable("tacz.resources.modresources"), SharedConstants.getCurrentVersion().getPackVersion(packType), Optional.empty());
+        PackMetadataSection meta = new PackMetadataSection(Component.translatable("tacz.resources.modresources"), new InclusiveRange<>(SharedConstants.getCurrentVersion().packVersion(packType)));
         DelegatingPackResources pack = new DelegatingPackResources(info, meta, extensionPacks) {
             public IoSupplier<InputStream> getRootResource(String... paths) {
                 if (paths.length == 1 && paths[0].equals("pack.png")) {
@@ -247,7 +248,7 @@ public enum GunPackLoader implements RepositorySource {
 
     private static GunPack createGunPack(Path path, PackMeta info) throws IOException {
         if (info.getName() == null || info.getName().isBlank()) throw new IOException("Missing gun pack namespace");
-        List<String> overlays = GunPackOverlayResolver.resolve(info, SharedConstants.getCurrentVersion().getName());
+        List<String> overlays = GunPackOverlayResolver.resolve(info, SharedConstants.getCurrentVersion().name());
         GunPackOverlayResolver.validate(path, overlays);
         return new GunPack(path, info.getName(), overlays);
     }

@@ -1,5 +1,8 @@
 package com.tacz.guns.item;
 
+import java.util.LinkedHashSet;
+import net.minecraft.world.item.component.TooltipDisplay;
+import com.tacz.guns.util.NbtCompat;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -23,14 +26,14 @@ public enum GunTooltipPart {
 
     public static int getHideFlags(ItemStack stack) {
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        if (tag.contains("HideFlags", Tag.TAG_ANY_NUMERIC)) {
-            return tag.getInt("HideFlags");
+        if (NbtCompat.contains(tag, "HideFlags", NbtCompat.TAG_ANY_NUMERIC)) {
+            return tag.getIntOr("HideFlags", 0);
         }
         return /*stack.getItem().getDefaultTooltipHideFlags(stack)*/ 0;
     }
 
     public static void setHideFlags(ItemStack stack, int mask) {
-        if ((mask & 1) == 1) stack.set(DataComponents.HIDE_TOOLTIP, Unit.INSTANCE);
-        if ((mask & 2) == 2) stack.set(DataComponents.HIDE_ADDITIONAL_TOOLTIP, Unit.INSTANCE);
+        // 26.3 只剩整体隐藏（TooltipDisplay.hideTooltip），原 HIDE_ADDITIONAL_TOOLTIP 已无对应组件
+        if ((mask & 1) == 1) stack.set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, new LinkedHashSet<>()));
     }
 }

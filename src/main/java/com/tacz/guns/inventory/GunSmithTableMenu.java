@@ -1,5 +1,7 @@
 package com.tacz.guns.inventory;
 
+import com.tacz.guns.util.RecipeCompat;
+import net.minecraft.world.item.crafting.RecipeAccess;
 import com.tacz.guns.api.DefaultAssets;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.config.sync.SyncConfig;
@@ -46,7 +48,7 @@ public class GunSmithTableMenu extends AbstractContainerMenu {
         return blockId;
     }
 
-    public boolean canSelectRecipe(Identifier recipeId, RecipeManager recipeManager) {
+    public boolean canSelectRecipe(Identifier recipeId, RecipeAccess recipeManager) {
         if (this.blockId == null || TimelessAPI.getCommonBlockIndex(this.blockId).isEmpty()) {
             return false;
         }
@@ -83,13 +85,13 @@ public class GunSmithTableMenu extends AbstractContainerMenu {
     }
 
     @Nullable
-    private GunSmithTableRecipe getRecipe(Identifier recipeId, RecipeManager recipeManager) {
+    private GunSmithTableRecipe getRecipe(Identifier recipeId, RecipeAccess recipeManager) {
         if (!DefaultAssets.DEFAULT_BLOCK_ID.equals(getBlockId()) || SyncConfig.ENABLE_TABLE_FILTER.get()) {
             if (filter != null && !filter.contains(recipeId)) {
                 return null;
             }
         }
-        RecipeHolder<?> holder = recipeManager.byKey(recipeId).orElse(null);
+        RecipeHolder<?> holder = RecipeCompat.byKey(recipeManager, recipeId);
         if (holder != null && holder.value() instanceof GunSmithTableRecipe gunSmithTableRecipe) {
             boolean flag = TimelessAPI.getCommonBlockIndex(getBlockId()).map(blockIndex -> {
                 return blockIndex.getData().getTabs().stream().noneMatch(tab -> tab.id().equals(gunSmithTableRecipe.getTab()));
@@ -106,7 +108,7 @@ public class GunSmithTableMenu extends AbstractContainerMenu {
     }
 
     public void doCraft(Identifier recipeId, Player player) {
-        GunSmithTableRecipe recipe = getRecipe(recipeId, player.level().getRecipeManager());
+        GunSmithTableRecipe recipe = getRecipe(recipeId, player.level().recipeAccess());
         if (recipe == null) {
             return;
         }
@@ -149,8 +151,8 @@ public class GunSmithTableMenu extends AbstractContainerMenu {
 
             // 给玩家对应的物品
             Level level = player.level();
-            if (!level.isClientSide) {
-                ItemStack result = recipe.getResultItem(level.registryAccess());
+            if (!level.isClientSide()) {
+                ItemStack result = recipe.getOutput().copy();
                 // Item counts in entity packets are bytes; also respect each stack's dynamic limit.
                 int stackLimit = Math.max(1, Math.min(result.getMaxStackSize(), Byte.MAX_VALUE));
                 while (!result.isEmpty()) {

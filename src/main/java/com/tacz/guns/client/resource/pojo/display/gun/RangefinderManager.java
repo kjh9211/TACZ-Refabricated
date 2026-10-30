@@ -105,7 +105,7 @@ public final class RangefinderManager {
             showImpactPrediction = false;
             return false;
         }
-        if (!(player instanceof IClientPlayerGunOperator operator) || operator.getClientAimingProgress(mc.getTimer().getGameTimeDeltaPartialTick(true)) < 0.9f) {
+        if (!(player instanceof IClientPlayerGunOperator operator) || operator.getClientAimingProgress(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true)) < 0.9f) {
             showImpactPrediction = false;
             return false;
         }

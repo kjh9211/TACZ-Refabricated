@@ -1,21 +1,15 @@
 package com.tacz.guns.compat.controllable;
 
 import com.tacz.guns.api.item.gun.FireMode;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.item.ItemStack;
 
+/**
+ * TODO(26.3): Controllable 尚无 26.3 版本，ControllableInner 暂不参与编译，兼容逻辑暂时停用。
+ */
 public class ControllableCompat {
-    private static final String MOD_ID = "controllable";
-
     public static void init() {
-        if (FabricLoader.getInstance().isModLoaded(MOD_ID)) {
-            ControllableInner.init();
-        }
     }
 
     public static void onGunShoot(ItemStack gunItem, FireMode fireMode) {
-        if (FabricLoader.getInstance().isModLoaded(MOD_ID)) {
-            ControllableInner.rumbleShoot(gunItem, fireMode);
-        }
     }
 }

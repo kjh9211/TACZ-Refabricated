@@ -10,6 +10,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(__file__))
+from port_26_3_gui import rewrite_calls  # noqa: E402
+
 # Fully qualified class moves: old -> new (also applied in slash form for mixin targets)
 CLASS_MOVES = {
     # Minecraft
@@ -70,6 +73,42 @@ MEMBER_RENAMES = [
     (r"\bgetGameRenderer\(\)\.getMainCamera\(\)", "getGameRenderer().mainCamera()"),
     # Inventory.selected became private (reads only; TACZ never assigns it)
     (r"\b(getInventory\(\)|inventory)\.selected\b(?!\s*=[^=])", r"\1.getSelectedSlot()"),
+    # Level fields became private/protected
+    (r"\.isClientSide\b(?!\s*\()", ".isClientSide()"),
+    (r"\b(level|world|serverLevel|clientLevel|level\(\)|getLevel\(\))\.random\b(?!\s*\()", r"\1.getRandom()"),
+    (r"\bPushReaction\.DESTROY\b", "PushReaction.POPPED"),
+    (r"\bInteractionResult\.sidedSuccess\((?:[^()]|\([^()]*\))*\)", "InteractionResult.SUCCESS"),
+    (r"\bRenderShape\.ENTITYBLOCK_ANIMATED\b", "RenderShape.INVISIBLE"),
+    (r"\bDirectionProperty\b", "EnumProperty<Direction>"),
+    (r"import net\.minecraft\.world\.level\.block\.state\.properties\.EnumProperty<Direction>;",
+     "import net.minecraft.world.level.block.state.properties.EnumProperty;"),
+    # Fabric networking: payload registries and lookups follow Mojang direction/level naming
+    (r"\bPayloadTypeRegistry\.playC2S\(\)", "PayloadTypeRegistry.serverboundPlay()"),
+    (r"\bPayloadTypeRegistry\.playS2C\(\)", "PayloadTypeRegistry.clientboundPlay()"),
+    (r"\bPayloadTypeRegistry\.configurationC2S\(\)", "PayloadTypeRegistry.serverboundConfiguration()"),
+    (r"\bPayloadTypeRegistry\.configurationS2C\(\)", "PayloadTypeRegistry.clientboundConfiguration()"),
+    (r"\bPlayerLookup\.world\(", "PlayerLookup.level("),
+    (r"\bFabricServerConfigurationNetworkHandler\b", "FabricServerConfigurationPacketListenerImpl"),
+    # input: GLFW is gone (SDL backend); InputConstants carries the key/mouse/action constants
+    (r"\bGLFW\.GLFW_KEY_(\w+)", r"InputConstants.KEY_\1"),
+    (r"\bGLFW\.GLFW_MOUSE_BUTTON_(\w+)", r"InputConstants.MOUSE_BUTTON_\1"),
+    (r"\bGLFW\.GLFW_(PRESS|RELEASE)\b", r"InputConstants.\1"),
+    (r"import org\.lwjgl\.glfw\.GLFW;\r?\n", ""),
+    (r"\bInputConstants\.Type\.KEYSYM\b", "InputConstants.Type.KEYBOARD"),
+    (r'"key\.category\.tacz"\)', "TaczKeyCategory.CATEGORY)"),
+    (r"\b(mc|minecraft|Minecraft\.getInstance\(\))\.getOverlay\(\)", r"\1.gui.overlay()"),
+    (r"\b(mc|minecraft|Minecraft\.getInstance\(\))\.screen\b(?!\s*\()", r"\1.gui.screen()"),
+    (r"\.getAllKeys\(\)", ".keySet()"),  # CompoundTag
+    (r"\.registryOrThrow\(", ".lookupOrThrow("),
+    (r"\.invulnerableTime = ([^;=]+);", r".setInvulnerableTime(\1);"),
+    # removed ItemStack NBT helpers -> NbtCompat (see com.tacz.guns.util.NbtCompat)
+    (r"\b([\w.]+(?:\(\))?)\.saveOptional\((\w+(?:\.\w+\(\))?)\)", r"NbtCompat.saveItem(\1, \2)"),
+    (r"\bItemStack\.parseOptional\(", "NbtCompat.parseItem("),
+    # advancement triggers: player predicate is a loot condition holder now
+    (r"\bOptional<ContextAwarePredicate>", "Optional<Holder<LootItemCondition>>"),
+    (r"\bEntityPredicate\.ADVANCEMENT_CODEC\b", "LootItemCondition.CODEC"),
+    (r"import net\.minecraft\.advancements\.critereon\.ContextAwarePredicate;",
+     "import net.minecraft.core.Holder;\nimport net.minecraft.world.level.storage.loot.predicates.LootItemCondition;"),
 ]
 
 RENDER_TYPES_FACTORIES = [
@@ -79,6 +118,12 @@ RENDER_TYPES_FACTORIES = [
 
 # Minecraft's nullness annotations were removed; javax ParametersAreNonnullByDefault stays
 REMOVED_ANNOTATIONS = ["MethodsReturnNonnullByDefault", "FieldsAreNonnullByDefault"]
+
+
+def display_message(m, args):
+    if len(args) != 2 or args[1] not in ("true", "false"):
+        return None
+    return f".{'sendOverlayMessage' if args[1] == 'true' else 'sendSystemMessage'}({args[0]})"
 
 
 def simple(fq):
@@ -98,6 +143,8 @@ def transform(text):
             text = re.sub(r"(?<![\w.$/])" + so + r"\b", sn, text)
     for pat, rep in MEMBER_RENAMES:
         text = re.sub(pat, rep, text)
+    # Player#displayClientMessage(msg, overlay) split into sendOverlayMessage / sendSystemMessage
+    text = rewrite_calls(text, r"\.displayClientMessage\b", display_message)
     # vanilla RenderType factories moved to RenderTypes
     text, n = re.subn(r"(?<![\w.])RenderType\.(" + "|".join(RENDER_TYPES_FACTORIES) + r")\(", r"RenderTypes.\1(", text)
     if n and "import net.minecraft.client.renderer.rendertype.RenderTypes;" not in text:

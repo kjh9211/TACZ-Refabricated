@@ -9,7 +9,9 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
@@ -26,6 +28,8 @@ public class GunSmithTableRecipe implements Recipe<SmithingRecipeInput> {
             GunSmithTableRecipe::new,
             recipe -> new TableRecipe(recipe.inputs, recipe.result)
     );
+
+    public static final RecipeSerializer<GunSmithTableRecipe> SERIALIZER = new RecipeSerializer<>(CODEC, STREAM_CODEC);
 
     private final GunSmithTableResult result;
     private final List<GunSmithTableIngredient> inputs;
@@ -47,28 +51,43 @@ public class GunSmithTableRecipe implements Recipe<SmithingRecipeInput> {
 
     @Override
     @Deprecated
-    public ItemStack assemble(SmithingRecipeInput smithingRecipeInput, HolderLookup.Provider provider) {
+    public ItemStack assemble(SmithingRecipeInput smithingRecipeInput) {
         return ItemStack.EMPTY;
     }
 
     @Override
-    public boolean canCraftInDimensions(int pWidth, int pHeight) {
+    public boolean isSpecial() {
         return true;
     }
 
     @Override
-    public ItemStack getResultItem(HolderLookup.Provider provider) {
-        return this.result.getResult().copy();
+    public boolean showNotification() {
+        return false;
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public String group() {
+        return "";
+    }
+
+    @Override
+    public RecipeSerializer<GunSmithTableRecipe> getSerializer() {
         return ModRecipe.GUN_SMITH_TABLE_RECIPE_SERIALIZER;
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<GunSmithTableRecipe> getType() {
         return ModRecipe.GUN_SMITH_TABLE_CRAFTING;
+    }
+
+    @Override
+    public PlacementInfo placementInfo() {
+        return PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public RecipeBookCategory recipeBookCategory() {
+        return ModRecipe.GUN_SMITH_TABLE_BOOK_CATEGORY;
     }
 
     public ItemStack getOutput() {

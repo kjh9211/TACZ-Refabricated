@@ -1,5 +1,9 @@
 package com.tacz.guns.compat.jei;
 
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.ItemStackTemplate;
+import com.tacz.guns.util.RecipeCompat;
+import net.minecraft.world.item.crafting.RecipeAccess;
 import com.tacz.guns.GunMod;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.builder.BlockItemBuilder;
@@ -57,18 +61,18 @@ public class GunModPlugin implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         if (Minecraft.getInstance().level == null) return;
-        RecipeManager recipeManager = Minecraft.getInstance().level.getRecipeManager();
-        List<RecipeHolder<GunSmithTableRecipe>> recipes = recipeManager.getAllRecipesFor(ModRecipe.GUN_SMITH_TABLE_CRAFTING);
+        RecipeAccess recipeManager = Minecraft.getInstance().level.recipeAccess();
+        List<RecipeHolder<GunSmithTableRecipe>> recipes = RecipeCompat.getAllOfType(recipeManager, ModRecipe.GUN_SMITH_TABLE_CRAFTING);
 
         for (var entry : recipeTypeMap.entrySet()) {
             TimelessAPI.getCommonBlockIndex(entry.getKey()).ifPresent(blockIndex -> {
-                List<RecipeHolder<GunSmithTableRecipe>> recipeList = new ArrayList<>(blockIndex.getFilter().filter(recipes, RecipeHolder::id));
+                List<RecipeHolder<GunSmithTableRecipe>> recipeList = new ArrayList<>(blockIndex.getFilter().filter(recipes, holder -> holder.id().identifier()));
                 recipeList.removeIf(recipe -> blockIndex.getData().getTabs().stream().noneMatch(tab -> Objects.equals(tab.id(), recipe.value().getResult().getGroup())));
                 registration.addRecipes(entry.getValue(), recipeList);
             });
         }
 
-        List<RecipeHolder<CraftingRecipe>> ammoStorageUpgradeRecipes = recipeManager.getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING).stream()
+        List<RecipeHolder<CraftingRecipe>> ammoStorageUpgradeRecipes = RecipeCompat.getAllOfType(recipeManager, net.minecraft.world.item.crafting.RecipeType.CRAFTING).stream()
                 .filter(recipe -> recipe.value() instanceof AmmoStorageUpgradeRecipe)
                 .map(GunModPlugin::expandToShapedRecipe)
                 .toList();
@@ -88,11 +92,11 @@ public class GunModPlugin implements IModPlugin {
      */
     private static RecipeHolder<CraftingRecipe> expandToShapedRecipe(RecipeHolder<CraftingRecipe> holder) {
         AmmoStorageUpgradeRecipe recipe = (AmmoStorageUpgradeRecipe) holder.value();
-        RegistryAccess registryAccess = Minecraft.getInstance().level.registryAccess();
         var pattern = new net.minecraft.world.item.crafting.ShapedRecipePattern(recipe.getRecipeWidth(),
-                recipe.getRecipeHeight(), recipe.getIngredients(), java.util.Optional.empty());
-        return new RecipeHolder<>(holder.id(), new ShapedRecipe("", CraftingBookCategory.MISC, pattern,
-                recipe.getResultItem(registryAccess)));
+                recipe.getRecipeHeight(), recipe.getIngredients().stream().map(java.util.Optional::of).toList(), java.util.Optional.empty());
+        return new RecipeHolder<>(holder.id(), new ShapedRecipe(new Recipe.CommonInfo(false),
+                new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, ""), pattern,
+                ItemStackTemplate.fromNonEmptyStack(recipe.getResultItem())));
     }
 
     @Override

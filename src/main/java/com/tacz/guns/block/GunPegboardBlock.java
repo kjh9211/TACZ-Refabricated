@@ -1,8 +1,8 @@
 package com.tacz.guns.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.tacz.guns.block.entity.GunPegboardBlockEntity;
 import com.tacz.guns.config.util.GunPegboardItemConfigRead;
 import com.tacz.guns.item.GunPegboardItem;
@@ -26,7 +26,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -41,11 +40,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 public class GunPegboardBlock extends BaseEntityBlock {
-    public static final MapCodec<GunPegboardBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            Codec.BOOL.fieldOf("glowing").forGetter((GunPegboardBlock block) -> block.glowing),
-            propertiesCodec()).apply(instance, GunPegboardBlock::new));
-
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty DYED = BooleanProperty.create("dyed");
     public static final EnumProperty<PegboardShape> SHAPE = EnumProperty.create("shape", PegboardShape.class);
     private static final VoxelShape NORTH_SHAPE = Block.box(0, 0, 13, 16, 16, 16);
@@ -60,7 +55,7 @@ public class GunPegboardBlock extends BaseEntityBlock {
 
     public GunPegboardBlock(boolean glowing) {
         this(glowing, Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
-                .strength(5.0F, 6.0F).noOcclusion().lightLevel(state -> glowing ? 10 : 0).pushReaction(PushReaction.DESTROY));
+                .strength(5.0F, 6.0F).noOcclusion().lightLevel(state -> glowing ? 10 : 0).pushReaction(PushReaction.POPPED));
     }
 
     public GunPegboardBlock(boolean glowing, Properties properties) {
@@ -71,11 +66,6 @@ public class GunPegboardBlock extends BaseEntityBlock {
 
     public boolean isGlowing() {
         return glowing;
-    }
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -139,7 +129,7 @@ public class GunPegboardBlock extends BaseEntityBlock {
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         return state.setValue(SHAPE, getConnectedShape(state, level, pos));
     }
 
@@ -162,13 +152,7 @@ public class GunPegboardBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         InteractionResult result = interact(state, level, pos, player, hand, hit);
-        return switch (result) {
-            case SUCCESS, SUCCESS_NO_ITEM_USED -> InteractionResult.SUCCESS;
-            case CONSUME -> InteractionResult.CONSUME;
-            case CONSUME_PARTIAL -> InteractionResult.CONSUME_PARTIAL;
-            case FAIL -> InteractionResult.FAIL;
-            default -> InteractionResult.TRY_WITH_EMPTY_HAND;
-        };
+        return result == InteractionResult.PASS ? InteractionResult.TRY_WITH_EMPTY_HAND : result;
     }
 
     @Override
@@ -239,17 +223,6 @@ public class GunPegboardBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void onRemove(BlockState oldState, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!oldState.is(newState.getBlock())) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof GunPegboardBlockEntity pegboard) {
-                pegboard.dropAllItems();
-            }
-        }
-        super.onRemove(oldState, level, pos, newState, movedByPiston);
-    }
-
-    @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
@@ -268,7 +241,7 @@ public class GunPegboardBlock extends BaseEntityBlock {
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
         ItemStack stack = new ItemStack(asItem());
         if (level.getBlockEntity(pos) instanceof GunPegboardBlockEntity pegboard && pegboard.getColor() >= 0) {
             GunPegboardItem.setColor(stack, pegboard.getColor());

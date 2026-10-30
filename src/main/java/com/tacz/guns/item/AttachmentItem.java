@@ -1,5 +1,6 @@
 package com.tacz.guns.item;
 
+import cn.sh1rocu.tacz.api.item.IComponentVerifier;
 import cn.sh1rocu.tacz.api.extension.IItem;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IAttachment;
@@ -32,7 +33,7 @@ import java.util.Optional;
 
 import static com.tacz.guns.util.datafixer.AttachmentIdFix.updateAttachmentIdInTag;
 
-public class AttachmentItem extends Item implements AttachmentItemDataAccessor, IItem {
+public class AttachmentItem extends Item implements IComponentVerifier, AttachmentItemDataAccessor, IItem {
     public AttachmentItem() {
         super(new Properties().stacksTo(1));
     }
@@ -90,9 +91,7 @@ public class AttachmentItem extends Item implements AttachmentItemDataAccessor, 
         return Optional.of(new AttachmentItemTooltip(this.getAttachmentId(stack), this.getType(stack), stack));
     }
 
-    @Override
     public void verifyComponentsAfterLoad(ItemStack stack) {
-        super.verifyComponentsAfterLoad(stack);
         stack.update(DataComponents.CUSTOM_DATA, CustomData.EMPTY, data -> data.update(this::verifyTagAfterLoad));
     }
 

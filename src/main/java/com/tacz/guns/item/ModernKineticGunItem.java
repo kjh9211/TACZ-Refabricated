@@ -1,5 +1,6 @@
 package com.tacz.guns.item;
 
+import net.minecraft.world.entity.EquipmentSlot;
 import com.google.common.base.Suppliers;
 import com.tacz.guns.GunMod;
 import com.tacz.guns.api.DefaultAssets;
@@ -69,9 +70,9 @@ public class ModernKineticGunItem extends AbstractGunItem implements GunItemData
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-        super.inventoryTick(stack, level, entity, slot, selected);
-        if (level.isClientSide || !(entity instanceof Player player) || stack == player.getMainHandItem()) {
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
+        super.inventoryTick(stack, level, entity, slot);
+        if (level.isClientSide() || !(entity instanceof Player player) || stack == player.getMainHandItem()) {
             return;
         }
         TimelessAPI.getCommonGunIndex(getGunId(stack)).ifPresent(index -> {
@@ -565,7 +566,7 @@ public class ModernKineticGunItem extends AbstractGunItem implements GunItemData
         if (target.equals(user)) {
             return;
         }
-        target.knockback(knockback, (float) Math.sin(Math.toRadians(user.getYRot())), (float) -Math.cos(Math.toRadians(user.getYRot())));
+        target.knockback(knockback, Math.sin(Math.toRadians(user.getYRot())), -Math.cos(Math.toRadians(user.getYRot())), user.damageSources().generic(), 0);
         DamageSource source;
         if (user instanceof Player player) {
             source = user.damageSources().playerAttack(player);
@@ -580,7 +581,7 @@ public class ModernKineticGunItem extends AbstractGunItem implements GunItemData
             return;
         }
         for (EffectData data : effects) {
-            Holder<MobEffect> mobEffect = BuiltInRegistries.MOB_EFFECT.getHolder(data.getEffectId()).orElse(null);
+            Holder<MobEffect> mobEffect = BuiltInRegistries.MOB_EFFECT.get(data.getEffectId()).orElse(null);
             if (mobEffect == null) {
                 continue;
             }

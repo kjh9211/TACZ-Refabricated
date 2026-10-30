@@ -114,6 +114,19 @@ repositories {
     }
 }
 
+// TODO(26.3): Controllable / Accelerated Rendering 尚无 26.3 版本，相关源码暂不参与编译
+sourceSets {
+    main {
+        java {
+            exclude 'com/tacz/guns/compat/controllable/ControllableInner.java'
+            exclude 'cn/sh1rocu/tacz/mixin/compat/controllable/**'
+            exclude 'com/tacz/guns/compat/ar/ARCompatImpl.java'
+            exclude 'com/tacz/guns/compat/ar/AcceleratedBeamRenderer.java'
+            exclude 'com/tacz/guns/mixin/client/ar/BedrockPartMixin.java'
+        }
+    }
+}
+
 dependencies {
     // To change the versions see the gradle.properties file
     minecraft "com.mojang:minecraft:${project.minecraft_version}"

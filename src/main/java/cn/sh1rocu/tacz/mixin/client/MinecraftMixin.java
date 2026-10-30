@@ -1,5 +1,8 @@
 package cn.sh1rocu.tacz.mixin.client;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.world.item.component.SwingAnimation;
 import cn.sh1rocu.tacz.api.event.AddPackFindersEvent;
 import cn.sh1rocu.tacz.api.event.InputEvent;
 import cn.sh1rocu.tacz.api.mixin.PackRepositoryExtension;
@@ -70,8 +73,8 @@ public abstract class MinecraftMixin {
         eventRef.set(inputEvent);
         if (inputEvent.isCanceled()) {
             if (inputEvent.shouldSwingHand()) {
-                this.particleEngine.crack(blockPos, blockHitResult.getDirection());
-                this.player.swing(InteractionHand.MAIN_HAND);
+                ((Minecraft) (Object) this).level.addBreakingBlockEffects(blockPos, blockHitResult.getDirection(), false);
+                this.player.swing(InteractionHand.MAIN_HAND, this.player.getItemInHand(InteractionHand.MAIN_HAND).getAttackAnimation(), false);
             }
             ci.cancel();
         }
@@ -88,15 +91,19 @@ public abstract class MinecraftMixin {
 
         if (inputEvent.get().isCanceled()) {
             if (inputEvent.get().shouldSwingHand())
-                this.player.swing(InteractionHand.MAIN_HAND);
+                this.player.swing(InteractionHand.MAIN_HAND, this.player.getItemInHand(InteractionHand.MAIN_HAND).getAttackAnimation(), false);
 
             cir.setReturnValue(flag);
         }
     }
 
-    @WrapWithCondition(method = "startAttack", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;)V"))
-    private boolean tacz$swingHandIfEventPermits(LocalPlayer instance, InteractionHand interactionHand, @Share("inputEvent") LocalRef<InputEvent.InteractionKeyMappingTriggered> inputEvent) {
-        return inputEvent.get() == null || inputEvent.get().shouldSwingHand();
+    @WrapOperation(method = "startAttack", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/component/SwingAnimation;Z)Z"))
+    private boolean tacz$swingHandIfEventPermits(LocalPlayer instance, InteractionHand interactionHand, SwingAnimation animation, boolean sendToSwingingEntity,
+                                                 Operation<Boolean> original, @Share("inputEvent") LocalRef<InputEvent.InteractionKeyMappingTriggered> inputEvent) {
+        if (inputEvent.get() == null || inputEvent.get().shouldSwingHand()) {
+            return original.call(instance, interactionHand, animation, sendToSwingingEntity);
+        }
+        return false;
     }
 
     @Inject(method = "startUseItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getItemInHand(Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/item/ItemStack;", ordinal = 0), cancellable = true)
@@ -105,7 +112,7 @@ public abstract class MinecraftMixin {
 
         if (inputEvent.get().isCanceled()) {
             if (inputEvent.get().shouldSwingHand())
-                this.player.swing(hand);
+                this.player.swing(hand, this.player.getItemInHand(hand).getAttackAnimation(), false);
 
             ci.cancel();
         }

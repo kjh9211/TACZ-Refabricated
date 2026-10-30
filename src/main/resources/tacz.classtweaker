@@ -21,3 +21,9 @@ inject-interface net/minecraft/world/entity/LivingEntity cn/sh1rocu/tacz/api/mix
 
 # 瞄具眼框/镜片需要手部投影矩阵
 accessible field net/minecraft/client/renderer/GameRenderer hudProjection Lnet/minecraft/client/renderer/Projection;
+accessible field net/minecraft/world/item/component/CustomData tag Lnet/minecraft/nbt/CompoundTag;
+accessible method net/minecraft/world/level/ServerExplosion interactWithBlocks (Ljava/util/List;)V
+accessible method net/minecraft/world/level/ServerExplosion createFire (Ljava/util/List;)V
+accessible field net/minecraft/world/level/Level DEFAULT_EXPLOSION_BLOCK_PARTICLES Lnet/minecraft/util/random/WeightedList;
+accessible field net/minecraft/client/entity/ClientAvatarState walkDist F
+accessible field net/minecraft/client/entity/ClientAvatarState walkDistO F

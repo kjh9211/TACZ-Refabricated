@@ -1,5 +1,6 @@
 package com.tacz.guns.api.item.nbt;
 
+import com.tacz.guns.util.NbtCompat;
 import com.tacz.guns.api.DefaultAssets;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IAmmo;
@@ -23,9 +24,9 @@ public interface AmmoItemDataAccessor extends IAmmo {
     @Override
     @Nonnull
     default Identifier getAmmoId(ItemStack ammo) {
-        CompoundTag nbt = ammo.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
-        if (nbt.contains(AMMO_ID_TAG, Tag.TAG_STRING)) {
-            Identifier gunId = Identifier.tryParse(nbt.getString(AMMO_ID_TAG));
+        CompoundTag nbt = ammo.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).tag;
+        if (NbtCompat.contains(nbt, AMMO_ID_TAG, Tag.TAG_STRING)) {
+            Identifier gunId = Identifier.tryParse(nbt.getStringOr(AMMO_ID_TAG, ""));
             return Objects.requireNonNullElse(gunId, DefaultAssets.EMPTY_AMMO_ID);
         }
         return DefaultAssets.EMPTY_AMMO_ID;

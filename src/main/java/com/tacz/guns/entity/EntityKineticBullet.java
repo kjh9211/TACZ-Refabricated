@@ -1,5 +1,7 @@
 package com.tacz.guns.entity;
 
+import net.minecraft.resources.ResourceKey;
+import com.tacz.guns.util.NbtCompat;
 import cn.sh1rocu.tacz.api.LogicalSide;
 import cn.sh1rocu.tacz.api.extension.IEntityPersistentData;
 import cn.sh1rocu.tacz.util.neoforge.network.IEntityExtension;
@@ -90,7 +92,7 @@ public class EntityKineticBullet extends Projectile implements IEntityWithComple
             .noSummon().noSave().fireImmune()
             .sized(0.0625F, 0.0625F)
             .clientTrackingRange(5).updateInterval(5)
-            .alwaysUpdateVelocity(false).build("bullet");
+            .alwaysUpdateVelocity(false).build(ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "bullet")));
     public static final TagKey<EntityType<?>> USE_MAGIC_DAMAGE_ON = TagKey.create(Registries.ENTITY_TYPE, Identifier.parse("tacz:use_magic_damage_on"));
     public static final TagKey<EntityType<?>> USE_VOID_DAMAGE_ON = TagKey.create(Registries.ENTITY_TYPE, Identifier.parse("tacz:use_void_damage_on"));
     public static final TagKey<EntityType<?>> PRETEND_MELEE_DAMAGE_ON = TagKey.create(Registries.ENTITY_TYPE, Identifier.parse("tacz:pretend_melee_damage_on"));
@@ -251,7 +253,7 @@ public class EntityKineticBullet extends Projectile implements IEntityWithComple
         // 调用 TaC 子弹服务器事件
         this.onBulletTick();
         // 粒子效果
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             AmmoParticleSpawner.addParticle(this);
         }
         // 子弹模型的旋转与抛物线
@@ -465,13 +467,13 @@ public class EntityKineticBullet extends Projectile implements IEntityWithComple
         // 爆炸逻辑
         if (this.explosion) {
             // 取消无敌时间
-            parts.core().invulnerableTime = 0;
+            parts.core().setInvulnerableTime(0);
             ExplodeUtil.createExplosion(this.getOwner(), this, this.explosionDamage, this.explosionRadius, this.explosionKnockback, this.explosionDestroyBlock, result.getLocation());
         }
         // 只对 LivingEntity 执行击杀判定
         if (parts.core() instanceof LivingEntity livingCore) {
             // 事件同步，从服务端到客户端
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 int attackerId = attacker == null ? 0 : attacker.getId();
                 // 如果生物死了
                 if (livingCore.isDeadOrDying()) {
@@ -584,11 +586,11 @@ public class EntityKineticBullet extends Projectile implements IEntityWithComple
     private Pair<DamageSource, DamageSource> createDamageSources(MaybeMultipartEntity parts) {
         DamageSource source1, source2;
         var hitPartType = parts.hitPart().getType();
-        var directCause = hitPartType.is(PRETEND_MELEE_DAMAGE_ON) ? this.getOwner() : this;
+        var directCause = hitPartType.builtInRegistryHolder().is(PRETEND_MELEE_DAMAGE_ON) ? this.getOwner() : this;
         // 给末影人造成伤害
-        if (hitPartType.is(USE_MAGIC_DAMAGE_ON)) {
+        if (hitPartType.builtInRegistryHolder().is(USE_MAGIC_DAMAGE_ON)) {
             source1 = source2 = this.damageSources().indirectMagic(this, getOwner());
-        } else if (hitPartType.is(USE_VOID_DAMAGE_ON)) {
+        } else if (hitPartType.builtInRegistryHolder().is(USE_VOID_DAMAGE_ON)) {
             source1 = ModDamageTypes.Sources.bulletVoid(this.registryAccess(), directCause, this.getOwner(), false);
             source2 = ModDamageTypes.Sources.bulletVoid(this.registryAccess(), directCause, this.getOwner(), true);
         } else {
@@ -605,11 +607,11 @@ public class EntityKineticBullet extends Projectile implements IEntityWithComple
         float armorDamagePercent = Mth.clamp(this.armorIgnore, 0.0F, 1.0F);
         float normalDamagePercent = 1 - armorDamagePercent;
         // 取消无敌时间
-        parts.core().invulnerableTime = 0;
+        parts.core().setInvulnerableTime(0);
         // 普通伤害
         parts.hitPart().hurt(source1, damage * normalDamagePercent);
         // 取消无敌时间
-        parts.core().invulnerableTime = 0;
+        parts.core().setInvulnerableTime(0);
         // 穿甲伤害
         parts.hitPart().hurt(source2, damage * armorDamagePercent);
     }
@@ -721,10 +723,10 @@ public class EntityKineticBullet extends Projectile implements IEntityWithComple
 
     public Optional<float[]> getTracerColorOverride() {
         var pd = ((IEntityPersistentData) this).tacz$getPersistentData();
-        if (!pd.contains(TRACER_COLOR_OVERRIDER_KEY, Tag.TAG_INT_ARRAY)) {
+        if (!NbtCompat.contains(pd, TRACER_COLOR_OVERRIDER_KEY, Tag.TAG_INT_ARRAY)) {
             return Optional.empty();
         } else {
-            var ints = pd.getIntArray(TRACER_COLOR_OVERRIDER_KEY);
+            var ints = pd.getIntArray(TRACER_COLOR_OVERRIDER_KEY).orElse(new int[0]);
             // 请避免使用 1 或者 2 个值的数组。
             // 此处 1~2 个值的分支仅为优雅地处理异常情况来代替崩溃所作的措施 :(
             switch (ints.length) {
@@ -758,7 +760,7 @@ public class EntityKineticBullet extends Projectile implements IEntityWithComple
 
     public float getTracerSizeOverride() {
         var pd = ((IEntityPersistentData) this).tacz$getPersistentData();
-        return pd.contains(TRACER_SIZE_OVERRIDER_KEY, Tag.TAG_ANY_NUMERIC) ? pd.getFloat(TRACER_SIZE_OVERRIDER_KEY) : 1;
+        return NbtCompat.contains(pd, TRACER_SIZE_OVERRIDER_KEY, NbtCompat.TAG_ANY_NUMERIC) ? pd.getFloatOr(TRACER_SIZE_OVERRIDER_KEY, 0F) : 1;
     }
 
     @Override

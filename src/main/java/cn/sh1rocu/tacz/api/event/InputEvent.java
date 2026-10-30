@@ -1,5 +1,6 @@
 package cn.sh1rocu.tacz.api.event;
 
+import net.minecraft.client.input.KeyEvent;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.event.Event;
@@ -66,11 +67,22 @@ public abstract class InputEvent extends BaseEvent {
         private final int modifiers;
 
         @ApiStatus.Internal
-        public Key(int key, int scanCode, int action, int modifiers) {
+        private final KeyEvent keyEvent;
+
+        public Key(KeyEvent keyEvent, int action) {
+            this(keyEvent, keyEvent.key(), keyEvent.keycode(), action, keyEvent.modifiers());
+        }
+
+        private Key(KeyEvent keyEvent, int key, int scanCode, int action, int modifiers) {
+            this.keyEvent = keyEvent;
             this.key = key;
             this.scanCode = scanCode;
             this.action = action;
             this.modifiers = modifiers;
+        }
+
+        public KeyEvent getKeyEvent() {
+            return keyEvent;
         }
 
         public int getKey() {

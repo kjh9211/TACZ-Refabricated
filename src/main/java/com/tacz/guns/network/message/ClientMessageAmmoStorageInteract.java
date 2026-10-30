@@ -1,5 +1,6 @@
 package com.tacz.guns.network.message;
 
+import net.minecraft.util.Prediction;
 import cn.sh1rocu.tacz.api.extension.IEntityPersistentData;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IGun;
@@ -57,7 +58,7 @@ public class ClientMessageAmmoStorageInteract implements CustomPacketPayload {
                 return;
             }
             long gameTime = player.level().getGameTime();
-            long lastPickup = ((IEntityPersistentData) player).tacz$getPersistentData().getLong(LAST_PICKUP_TAG);
+            long lastPickup = ((IEntityPersistentData) player).tacz$getPersistentData().getLongOr(LAST_PICKUP_TAG, 0L);
             if (lastPickup > 0L && gameTime - lastPickup < PICKUP_COOLDOWN_TICKS) {
                 return;
             }
@@ -82,27 +83,27 @@ public class ClientMessageAmmoStorageInteract implements CustomPacketPayload {
             ItemStack extracted = storage.extractAmmo(ammoId, amount, false);
             if (extracted.isEmpty()) {
                 ((IEntityPersistentData) player).tacz$getPersistentData().putLong(LAST_PICKUP_TAG, gameTime);
-                player.displayClientMessage(Component.translatable("message.tacz.ammo_storage.no_gun_stock"), true);
+                player.sendOverlayMessage(Component.translatable("message.tacz.ammo_storage.no_gun_stock"));
                 return;
             }
             ((IEntityPersistentData) player).tacz$getPersistentData().putLong(LAST_PICKUP_TAG, gameTime);
             int count = extracted.getCount();
             if (!player.getInventory().add(extracted)) {
-                player.drop(extracted, false);
+                player.drop(extracted, false, Prediction.SERVER_ONLY);
             }
             int accumulatedCount = getAccumulatedCount(player, ammoId, count, gameTime);
-            player.displayClientMessage(Component.translatable("message.tacz.ammo_storage.picked", AmmoStorageHelper.createAmmoStack(ammoId, 1).getHoverName(), accumulatedCount), true);
+            player.sendOverlayMessage(Component.translatable("message.tacz.ammo_storage.picked", AmmoStorageHelper.createAmmoStack(ammoId, 1).getHoverName(), accumulatedCount));
             player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 0.8F, 1.0F);
         });
     }
 
     private static int getAccumulatedCount(ServerPlayer player, Identifier ammoId, int count, long gameTime) {
         String ammoKey = ammoId.toString();
-        long lastAccumulate = ((IEntityPersistentData) player).tacz$getPersistentData().getLong(LAST_ACCUMULATE_TAG);
-        String lastAmmoKey = ((IEntityPersistentData) player).tacz$getPersistentData().getString(ACCUMULATE_AMMO_TAG);
+        long lastAccumulate = ((IEntityPersistentData) player).tacz$getPersistentData().getLongOr(LAST_ACCUMULATE_TAG, 0L);
+        String lastAmmoKey = ((IEntityPersistentData) player).tacz$getPersistentData().getStringOr(ACCUMULATE_AMMO_TAG, "");
         int accumulated = count;
         if (lastAccumulate > 0L && gameTime - lastAccumulate <= ACCUMULATE_WINDOW_TICKS && ammoKey.equals(lastAmmoKey)) {
-            accumulated += ((IEntityPersistentData) player).tacz$getPersistentData().getInt(ACCUMULATE_COUNT_TAG);
+            accumulated += ((IEntityPersistentData) player).tacz$getPersistentData().getIntOr(ACCUMULATE_COUNT_TAG, 0);
         }
         ((IEntityPersistentData) player).tacz$getPersistentData().putLong(LAST_ACCUMULATE_TAG, gameTime);
         ((IEntityPersistentData) player).tacz$getPersistentData().putString(ACCUMULATE_AMMO_TAG, ammoKey);

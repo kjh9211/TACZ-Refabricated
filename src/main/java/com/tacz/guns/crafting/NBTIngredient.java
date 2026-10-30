@@ -7,6 +7,7 @@ import com.tacz.guns.GunMod;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredient;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer;
 import net.minecraft.advancements.predicates.NbtPredicate;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
@@ -21,24 +22,26 @@ import net.minecraft.core.registries.codec.HolderSetCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.item.component.CustomData;
 
 import javax.annotation.Nullable;
 import java.util.Arrays;
-import java.util.List;
+import java.util.stream.Stream;
 import java.util.Objects;
 
 public class NBTIngredient implements CustomIngredient {
     public static final Codec<HolderSet<Item>> ITEM_HOLDER_SET_CODEC = HolderSetCodec.create(Registries.ITEM, BuiltInRegistries.ITEM.holderByNameCodec(), false);
     public static final MapCodec<NBTIngredient> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
-            ITEM_HOLDER_SET_CODEC.fieldOf("items").forGetter(NBTIngredient::items),
+            ITEM_HOLDER_SET_CODEC.fieldOf("items").forGetter(NBTIngredient::itemSet),
             TagParser.LENIENT_CODEC.fieldOf("nbt").forGetter(NBTIngredient::nbt),
             Codec.BOOL.optionalFieldOf("partial", true).forGetter(NBTIngredient::partial)
     ).apply(builder, NBTIngredient::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NBTIngredient> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.fromCodecWithRegistries(ITEM_HOLDER_SET_CODEC),
-            NBTIngredient::items,
+            NBTIngredient::itemSet,
             ByteBufCodecs.COMPOUND_TAG,
             NBTIngredient::nbt,
             ByteBufCodecs.BOOL,
@@ -68,7 +71,7 @@ public class NBTIngredient implements CustomIngredient {
     @Override
     public boolean test(@Nullable ItemStack itemStack) {
         if (itemStack == null) return false;
-        if (!this.items.contains(itemStack.getItemHolder())) return false;
+        if (!this.items.contains(itemStack.typeHolder())) return false;
         CustomData data = itemStack.get(DataComponents.CUSTOM_DATA);
         CompoundTag nbt = data != null ? data.copyTag() : null;
         if (this.partial) {
@@ -79,8 +82,16 @@ public class NBTIngredient implements CustomIngredient {
     }
 
     @Override
-    public List<ItemStack> getMatchingStacks() {
-        return Arrays.stream(this.stacks).toList();
+    public Stream<Holder<Item>> items() {
+        return this.items.stream();
+    }
+
+    @Override
+    public SlotDisplay display() {
+        // 展示时带上 NBT，便于配方查看器区分同一物品的不同变体
+        return new SlotDisplay.Composite(Arrays.stream(this.stacks)
+                .<SlotDisplay>map(stack -> new SlotDisplay.ItemStackSlotDisplay(ItemStackTemplate.fromNonEmptyStack(stack)))
+                .toList());
     }
 
     @Override
@@ -93,7 +104,7 @@ public class NBTIngredient implements CustomIngredient {
         return Serializer.INSTANCE;
     }
 
-    public HolderSet<Item> items() {
+    public HolderSet<Item> itemSet() {
         return items;
     }
 
@@ -116,12 +127,12 @@ public class NBTIngredient implements CustomIngredient {
         }
 
         @Override
-        public MapCodec<NBTIngredient> getCodec(boolean b) {
+        public MapCodec<NBTIngredient> getCodec() {
             return NBTIngredient.CODEC;
         }
 
         @Override
-        public StreamCodec<RegistryFriendlyByteBuf, NBTIngredient> getPacketCodec() {
+        public StreamCodec<RegistryFriendlyByteBuf, NBTIngredient> getStreamCodec() {
             return NBTIngredient.STREAM_CODEC;
         }
 

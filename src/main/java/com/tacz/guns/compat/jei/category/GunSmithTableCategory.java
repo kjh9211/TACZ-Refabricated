@@ -1,5 +1,9 @@
 package com.tacz.guns.compat.jei.category;
 
+import net.minecraft.client.Minecraft;
+import com.tacz.guns.util.RecipeCompat;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import com.tacz.guns.crafting.GunSmithTableIngredient;
 import com.tacz.guns.crafting.GunSmithTableRecipe;
 import mezz.jei.api.constants.VanillaTypes;
@@ -67,7 +71,7 @@ public class GunSmithTableCategory implements IRecipeCategory<RecipeHolder<GunSm
     private List<ItemStack> getInput(List<GunSmithTableIngredient> inputs, int index) {
         if (index < inputs.size()) {
             GunSmithTableIngredient ingredient = inputs.get(index);
-            ItemStack[] items = ingredient.getIngredient().getItems();
+            ItemStack[] items = RecipeCompat.displayStacks(ingredient.getIngredient(), Minecraft.getInstance().level);
             return Arrays.stream(items).map(stack -> stack.copyWithCount(ingredient.getCount())).toList();
         }
         return Collections.singletonList(ItemStack.EMPTY);
@@ -79,9 +83,18 @@ public class GunSmithTableCategory implements IRecipeCategory<RecipeHolder<GunSm
     }
 
     @Override
-    @SuppressWarnings("removal")
-    public IDrawable getBackground() {
-        return bgDraw;
+    public int getWidth() {
+        return bgDraw.getWidth();
+    }
+
+    @Override
+    public int getHeight() {
+        return bgDraw.getHeight();
+    }
+
+    @Override
+    public void draw(RecipeHolder<GunSmithTableRecipe> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
+        bgDraw.draw(guiGraphics);
     }
 
     @Override

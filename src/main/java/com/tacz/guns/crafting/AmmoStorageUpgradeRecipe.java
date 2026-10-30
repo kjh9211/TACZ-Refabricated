@@ -4,9 +4,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.tacz.guns.init.ModItems;
-import com.tacz.guns.init.ModRecipe;
-import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -14,14 +13,16 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class AmmoStorageUpgradeRecipe extends CustomRecipe {
     private final boolean diamond;
     private final Item from;
     private final Item material;
     private final Item to;
 
-    public AmmoStorageUpgradeRecipe(CraftingBookCategory category, boolean diamond) {
-        super(category);
+    public AmmoStorageUpgradeRecipe(boolean diamond) {
         this.diamond = diamond;
         if (diamond) {
             from = ModItems.AMMO_STORAGE_GOLD;
@@ -53,32 +54,28 @@ public class AmmoStorageUpgradeRecipe extends CustomRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingInput container, net.minecraft.core.HolderLookup.Provider registryAccess) {
-        ItemStack result = getResultItem(registryAccess);
+    public ItemStack assemble(CraftingInput container) {
+        ItemStack result = getResultItem();
         var blockEntityData = container.getItem(4).get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
         if (blockEntityData != null)
             result.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, blockEntityData);
         return result;
     }
 
-    @Override
-    public NonNullList<Ingredient> getIngredients() {
-        NonNullList<Ingredient> ingredients = NonNullList.withSize(9, Ingredient.EMPTY);
+    /**
+     * 3x3 配方各槽位的材料，供配方查看器展示（26.3 的 Recipe 不再提供 getIngredients）。
+     */
+    public List<Ingredient> getIngredients() {
         Ingredient materialIngredient = Ingredient.of(material);
-        for (int slot = 0; slot < ingredients.size(); slot++) {
-            ingredients.set(slot, slot == 4 ? Ingredient.of(from) : materialIngredient);
+        List<Ingredient> ingredients = new ArrayList<>(9);
+        for (int slot = 0; slot < 9; slot++) {
+            ingredients.add(slot == 4 ? Ingredient.of(from) : materialIngredient);
         }
         return ingredients;
     }
 
-    @Override
-    public ItemStack getResultItem(net.minecraft.core.HolderLookup.Provider registryAccess) {
+    public ItemStack getResultItem() {
         return new ItemStack(to);
-    }
-
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return width >= 3 && height >= 3;
     }
 
     public int getRecipeWidth() {
@@ -90,30 +87,14 @@ public class AmmoStorageUpgradeRecipe extends CustomRecipe {
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
-        return ModRecipe.AMMO_STORAGE_UPGRADE_RECIPE_SERIALIZER;
+    public RecipeSerializer<AmmoStorageUpgradeRecipe> getSerializer() {
+        return SERIALIZER;
     }
 
-    public static class Serializer implements RecipeSerializer<AmmoStorageUpgradeRecipe> {
-        private static final MapCodec<AmmoStorageUpgradeRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                CraftingBookCategory.CODEC.optionalFieldOf("category", CraftingBookCategory.MISC).forGetter(AmmoStorageUpgradeRecipe::category),
-                Codec.BOOL.optionalFieldOf("diamond", false).forGetter(recipe -> recipe.diamond)
-        ).apply(instance, AmmoStorageUpgradeRecipe::new));
-        private static final StreamCodec<RegistryFriendlyByteBuf, AmmoStorageUpgradeRecipe> STREAM_CODEC = StreamCodec.of(
-                (buffer, recipe) -> {
-                    buffer.writeEnum(recipe.category());
-                    buffer.writeBoolean(recipe.diamond);
-                },
-                buffer -> new AmmoStorageUpgradeRecipe(buffer.readEnum(CraftingBookCategory.class), buffer.readBoolean()));
-
-        @Override
-        public MapCodec<AmmoStorageUpgradeRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, AmmoStorageUpgradeRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
-    }
+    private static final MapCodec<AmmoStorageUpgradeRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Codec.BOOL.optionalFieldOf("diamond", false).forGetter(recipe -> recipe.diamond)
+    ).apply(instance, AmmoStorageUpgradeRecipe::new));
+    private static final StreamCodec<RegistryFriendlyByteBuf, AmmoStorageUpgradeRecipe> STREAM_CODEC =
+            ByteBufCodecs.BOOL.<RegistryFriendlyByteBuf>cast().map(AmmoStorageUpgradeRecipe::new, recipe -> recipe.diamond);
+    public static final RecipeSerializer<AmmoStorageUpgradeRecipe> SERIALIZER = new RecipeSerializer<>(CODEC, STREAM_CODEC);
 }

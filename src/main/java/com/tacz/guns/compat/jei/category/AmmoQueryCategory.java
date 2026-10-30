@@ -37,6 +37,7 @@ public class AmmoQueryCategory implements IRecipeCategory<AmmoQueryEntry> {
 
     @Override
     public void draw(AmmoQueryEntry entry, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
+        bgDraw.draw(guiGraphics);
         Font font = Minecraft.getInstance().font;
         Component gunsLabel = Component.translatable("jei.tacz.ammo_query.guns", entry.getTotalGunCount());
         guiGraphics.text(font, gunsLabel, (WIDTH - font.width(gunsLabel)) / 2, 22, GuiCompat.textColor(0x555555), false);
@@ -68,9 +69,13 @@ public class AmmoQueryCategory implements IRecipeCategory<AmmoQueryEntry> {
     }
 
     @Override
-    @SuppressWarnings("removal")
-    public IDrawable getBackground() {
-        return bgDraw;
+    public int getWidth() {
+        return bgDraw.getWidth();
+    }
+
+    @Override
+    public int getHeight() {
+        return bgDraw.getHeight();
     }
 
     @Override

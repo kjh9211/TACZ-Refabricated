@@ -1,5 +1,7 @@
 package com.tacz.guns.resource;
 
+import com.tacz.guns.util.RecipeCompat;
+import com.tacz.guns.util.IdentifierTypeAdapter;
 import cn.sh1rocu.tacz.TaCZFabric;
 import cn.sh1rocu.tacz.api.event.AddReloadListenerEvent;
 import com.google.common.collect.ImmutableMap;
@@ -52,7 +54,7 @@ import java.util.function.Consumer;
 public class CommonAssetsManager implements ICommonResourceProvider {
     private static CommonAssetsManager INSTANCE;
     public static final Gson GSON = new GsonBuilder()
-            .registerTypeAdapter(Identifier.class, new Identifier.Serializer())
+            .registerTypeAdapter(Identifier.class, new IdentifierTypeAdapter())
             .registerTypeAdapter(Pair.class, new PairSerializer())
             .registerTypeAdapter(GunSmithTableIngredient.class, new GunSmithTableIngredientSerializer())
             .registerTypeAdapter(GunSmithTableResult.class, new GunSmithTableResultSerializer())
@@ -118,7 +120,7 @@ public class CommonAssetsManager implements ICommonResourceProvider {
         blockIndex = register(new CommonDataManager<>(DataType.BLOCK_INDEX, CommonBlockIndex.class, GSON, "index/blocks", "BlockIndexLoader"));
 
         listeners.forEach(register);
-        register.accept((barrier, resourceManager, preparationProfiler, reloadProfiler, backgroundExecutor, gameExecutor) -> {
+        register.accept((sharedState, backgroundExecutor, barrier, gameExecutor) -> {
             return barrier
                     .wait(Void.TYPE)
                     .thenRunAsync(AllowAttachmentTagMatcher::resetCache, gameExecutor);
@@ -305,7 +307,7 @@ public class CommonAssetsManager implements ICommonResourceProvider {
     public static void onReload(RegistryAccess registries, boolean client) {
         if (!client) {
             if (getInstance() != null && getInstance().recipeManager != null) {
-                List<RecipeHolder<GunSmithTableRecipe>> recipes = getInstance().recipeManager.getAllRecipesFor(ModRecipe.GUN_SMITH_TABLE_CRAFTING);
+                List<RecipeHolder<GunSmithTableRecipe>> recipes = RecipeCompat.getAllOfType(getInstance().recipeManager, ModRecipe.GUN_SMITH_TABLE_CRAFTING);
                 for (RecipeHolder<GunSmithTableRecipe> recipe : recipes) {
                     recipe.value().init(registries);
                 }

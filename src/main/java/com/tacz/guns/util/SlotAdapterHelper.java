@@ -30,7 +30,7 @@ public final class SlotAdapterHelper {
         }
         holder.update(DataComponents.CUSTOM_DATA,
                 CustomData.EMPTY, data -> data.update(root -> {
-                    CompoundTag adapters = root.getCompound(SLOT_ADAPTERS_TAG);
+                    CompoundTag adapters = root.getCompoundOrEmpty(SLOT_ADAPTERS_TAG);
                     adapters.putString(slotKey(type), adapterId.toString());
                     root.put(SLOT_ADAPTERS_TAG, adapters);
                 }));
@@ -41,29 +41,29 @@ public final class SlotAdapterHelper {
         if (holder.isEmpty() || type == null) {
             return null;
         }
-        CompoundTag root = holder.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
-        if (root == null || !root.contains(SLOT_ADAPTERS_TAG, Tag.TAG_COMPOUND)) {
+        CompoundTag root = holder.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).tag;
+        if (root == null || !NbtCompat.contains(root, SLOT_ADAPTERS_TAG, Tag.TAG_COMPOUND)) {
             return null;
         }
-        CompoundTag adapters = root.getCompound(SLOT_ADAPTERS_TAG);
+        CompoundTag adapters = root.getCompoundOrEmpty(SLOT_ADAPTERS_TAG);
         String key = slotKey(type);
-        if (!adapters.contains(key, Tag.TAG_STRING)) {
+        if (!NbtCompat.contains(adapters, key, Tag.TAG_STRING)) {
             return null;
         }
-        return Identifier.tryParse(adapters.getString(key));
+        return Identifier.tryParse(adapters.getStringOr(key, ""));
     }
 
     public static void removeSlotAdapter(ItemStack holder, AttachmentType type) {
         if (holder.isEmpty() || type == null) {
             return;
         }
-        CompoundTag root = holder.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
-        if (root == null || !root.contains(SLOT_ADAPTERS_TAG, Tag.TAG_COMPOUND)) {
+        CompoundTag root = holder.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).tag;
+        if (root == null || !NbtCompat.contains(root, SLOT_ADAPTERS_TAG, Tag.TAG_COMPOUND)) {
             return;
         }
         holder.update(DataComponents.CUSTOM_DATA,
                 CustomData.EMPTY, data -> data.update(current -> {
-                    CompoundTag adapters = current.getCompound(SLOT_ADAPTERS_TAG);
+                    CompoundTag adapters = current.getCompoundOrEmpty(SLOT_ADAPTERS_TAG);
                     adapters.remove(slotKey(type));
                     if (adapters.isEmpty()) current.remove(SLOT_ADAPTERS_TAG);
                     else current.put(SLOT_ADAPTERS_TAG, adapters);

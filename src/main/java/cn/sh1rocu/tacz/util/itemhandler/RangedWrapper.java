@@ -1,5 +1,6 @@
 package cn.sh1rocu.tacz.util.itemhandler;
 
+import com.tacz.guns.util.NbtCompat;
 import com.google.common.base.Preconditions;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -84,9 +85,9 @@ public class RangedWrapper implements IItemHandlerModifiable {
         ListTag nbtTagList = new ListTag();
         for (int i = 0; i < getSlots(); i++) {
             if (!getStackInSlot(i).isEmpty()) {
-                CompoundTag itemTag = new CompoundTag();
+                CompoundTag itemTag = (CompoundTag) NbtCompat.saveItem(getStackInSlot(i), provider);
                 itemTag.putInt("Slot", i);
-                nbtTagList.add(getStackInSlot(i).save(provider, itemTag));
+                nbtTagList.add(itemTag);
             }
         }
         CompoundTag nbt = new CompoundTag();
@@ -96,14 +97,15 @@ public class RangedWrapper implements IItemHandlerModifiable {
     }
 
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
-        int size = nbt.contains("Size", Tag.TAG_INT) ? nbt.getInt("Size") : getSlots();
-        ListTag tagList = nbt.getList("Items", Tag.TAG_COMPOUND);
+        int size = NbtCompat.contains(nbt, "Size", Tag.TAG_INT) ? nbt.getIntOr("Size", 0) : getSlots();
+        ListTag tagList = nbt.getListOrEmpty("Items");
         for (int i = 0; i < tagList.size(); i++) {
-            CompoundTag itemTags = tagList.getCompound(i);
-            int slot = itemTags.getInt("Slot");
+            CompoundTag itemTags = tagList.getCompoundOrEmpty(i);
+            int slot = itemTags.getIntOr("Slot", 0);
 
             if (slot >= 0 && slot < size) {
-                ItemStack.parse(provider, itemTags).ifPresent(stack -> setStackInSlot(slot, stack));
+                ItemStack stack = NbtCompat.parseItem(provider, itemTags);
+                if (!stack.isEmpty()) setStackInSlot(slot, stack);
             }
         }
     }

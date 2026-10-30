@@ -1,5 +1,8 @@
 package com.tacz.guns.item;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
+import com.tacz.guns.util.NbtCompat;
 import com.tacz.guns.init.ModBlocks;
 import com.tacz.guns.inventory.tooltip.AmmoStorageTooltip;
 import net.minecraft.ChatFormatting;
@@ -48,29 +51,30 @@ public class AmmoStorageBlockItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> components, TooltipFlag flag) {
-        super.appendHoverText(stack, context, components, flag);
-        components.add(Component.translatable("tooltip.tacz.ammo_storage.description").withStyle(ChatFormatting.GRAY));
-        components.add(Component.translatable("tooltip.tacz.ammo_storage.description.extra").withStyle(ChatFormatting.GRAY));
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> components, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, components, flag);
+        components.accept(Component.translatable("tooltip.tacz.ammo_storage.description").withStyle(ChatFormatting.GRAY));
+        components.accept(Component.translatable("tooltip.tacz.ammo_storage.description.extra").withStyle(ChatFormatting.GRAY));
     }
 
     @Override
     public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
-        CompoundTag blockEntityTag = stack.getOrDefault(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
+        var blockEntityData = stack.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
+        CompoundTag blockEntityTag = blockEntityData == null ? null : blockEntityData.copyTagWithoutId();
         var level = net.minecraft.client.Minecraft.getInstance().level;
         if (level == null) return Optional.empty();
-        if (blockEntityTag == null || !blockEntityTag.contains(ENTRIES_TAG, Tag.TAG_LIST)) {
+        if (blockEntityTag == null || !NbtCompat.contains(blockEntityTag, ENTRIES_TAG, Tag.TAG_LIST)) {
             return Optional.empty();
         }
-        ListTag entries = blockEntityTag.getList(ENTRIES_TAG, Tag.TAG_COMPOUND);
+        ListTag entries = blockEntityTag.getListOrEmpty(ENTRIES_TAG);
         List<AmmoStorageTooltip.Entry> mergedEntries = new ArrayList<>();
         for (int i = 0; i < entries.size(); i++) {
-            CompoundTag entryTag = entries.getCompound(i);
-            if (!entryTag.contains(STACK_TAG, Tag.TAG_COMPOUND)) {
+            CompoundTag entryTag = entries.getCompoundOrEmpty(i);
+            if (!NbtCompat.contains(entryTag, STACK_TAG, Tag.TAG_COMPOUND)) {
                 continue;
             }
-            ItemStack entryStack = ItemStack.parseOptional(level.registryAccess(), entryTag.getCompound(STACK_TAG));
-            long count = entryTag.getLong(COUNT_TAG);
+            ItemStack entryStack = NbtCompat.parseItem(level.registryAccess(), entryTag.getCompoundOrEmpty(STACK_TAG));
+            long count = entryTag.getLongOr(COUNT_TAG, 0L);
             if (entryStack.isEmpty() || count <= 0) {
                 continue;
             }

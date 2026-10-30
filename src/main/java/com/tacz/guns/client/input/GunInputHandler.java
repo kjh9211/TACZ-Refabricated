@@ -8,7 +8,6 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -41,11 +40,11 @@ public final class GunInputHandler {
     }
 
     public static void onKeyPress(InputEvent.Key event) {
-        InputConstants.Key key = InputConstants.getKey(event.getKey(), event.getScanCode());
-        if (event.getAction() == GLFW.GLFW_RELEASE) {
+        InputConstants.Key key = InputConstants.getKey(event.getKeyEvent());
+        if (event.getAction() == InputConstants.RELEASE) {
             onRelease(key);
         }
-        if (event.getAction() != GLFW.GLFW_PRESS) {
+        if (event.getAction() != InputConstants.PRESS) {
             return;
         }
         if (!closeRefitScreen(key)) {
@@ -55,16 +54,16 @@ public final class GunInputHandler {
 
     public static void onMousePress(InputEvent.MouseButton.Post event) {
         InputConstants.Key key = InputConstants.Type.MOUSE.getOrCreate(event.getButton());
-        if (event.getAction() == GLFW.GLFW_RELEASE) {
+        if (event.getAction() == InputConstants.RELEASE) {
             onRelease(key);
         }
-        if (event.getAction() == GLFW.GLFW_PRESS) {
+        if (event.getAction() == InputConstants.PRESS) {
             onPress(key);
         }
     }
 
     public static void onMousePressPre(InputEvent.MouseButton.Pre event) {
-        if (event.getAction() == GLFW.GLFW_PRESS
+        if (event.getAction() == InputConstants.PRESS
                 && closeRefitScreen(InputConstants.Type.MOUSE.getOrCreate(event.getButton()))) {
             // 消费关闭界面的点击，避免同一次输入在 Post 阶段重新打开界面。
             event.setCanceled(true);
@@ -89,7 +88,7 @@ public final class GunInputHandler {
 
     private static boolean closeRefitScreen(InputConstants.Key key) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.getOverlay() != null || !mc.isWindowActive()
+        if (mc.gui.overlay() != null || !mc.isWindowActive()
                 || !(mc.gui.screen() instanceof GunRefitScreen refitScreen)) {
             return false;
         }
