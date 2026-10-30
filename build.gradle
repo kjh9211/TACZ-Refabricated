@@ -114,7 +114,7 @@ repositories {
     }
 }
 
-// TODO(26.3): Controllable / Accelerated Rendering 尚无 26.3 版本，相关源码暂不参与编译
+// TODO(26.3): Controllable / Accelerated Rendering 尚无 26.3 版本、playerAnimator 待迁移，相关源码暂不参与编译
 sourceSets {
     main {
         java {
@@ -123,6 +123,8 @@ sourceSets {
             exclude 'com/tacz/guns/compat/ar/ARCompatImpl.java'
             exclude 'com/tacz/guns/compat/ar/AcceleratedBeamRenderer.java'
             exclude 'com/tacz/guns/mixin/client/ar/BedrockPartMixin.java'
+            // TODO(26.3): KosmX playerAnimator 停更，待迁移到 Player Animation Library
+            exclude 'com/tacz/guns/compat/playeranimator/animation/**'
         }
     }
 }
@@ -232,8 +234,6 @@ def targetJavaVersion = 25
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
     it.options.release.set(targetJavaVersion)
-    // 移植期间输出全部编译错误
-    it.options.compilerArgs += ['-Xmaxerrs', '100000']
 }
 
 java {
