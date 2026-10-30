@@ -1,5 +1,7 @@
 package cn.sh1rocu.tacz.mixin.common;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.tacz.guns.util.NbtCompat;
 import cn.sh1rocu.tacz.api.event.EntityRemoveEvent;
 import cn.sh1rocu.tacz.api.extension.IEntityPersistentData;
@@ -39,17 +41,15 @@ public class EntityMixin implements IEntityPersistentData {
         return tacz$persistentData;
     }
 
-    @Inject(method = "saveWithoutId", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;addAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V"))
-    private void tacz$savePersistentData(CompoundTag nbt, CallbackInfoReturnable<CompoundTag> cir) {
+    @Inject(method = "saveWithoutId", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;addAdditionalSaveData(Lnet/minecraft/world/level/storage/ValueOutput;)V"))
+    private void tacz$savePersistentData(ValueOutput output, CallbackInfo ci) {
         if (this.tacz$persistentData != null) {
-            nbt.put("NeoForgeData", this.tacz$persistentData.copy());
+            output.store("NeoForgeData", CompoundTag.CODEC, this.tacz$persistentData.copy());
         }
     }
 
-    @Inject(method = "load", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;readAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V"))
-    private void tacz$loadPersistentData(CompoundTag nbt, CallbackInfo ci) {
-        if (NbtCompat.contains(nbt, "NeoForgeData", 10)) {
-            tacz$persistentData = nbt.getCompoundOrEmpty("NeoForgeData");
-        }
+    @Inject(method = "load", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;readAdditionalSaveData(Lnet/minecraft/world/level/storage/ValueInput;)V"))
+    private void tacz$loadPersistentData(ValueInput input, CallbackInfo ci) {
+        input.read("NeoForgeData", CompoundTag.CODEC).ifPresent(data -> tacz$persistentData = data);
     }
 }

@@ -32,11 +32,10 @@ public class AttachmentItemRenderer implements DynamicItemRenderer {
     public static final SlotModel SLOT_ATTACHMENT_MODEL = new SlotModel();
 
     public static final Supplier<AttachmentItemRenderer> INSTANCE = Suppliers.memoize(() -> {
-        Minecraft client = Minecraft.getInstance();
-        return new AttachmentItemRenderer(client.getBlockEntityRenderDispatcher(), client.getEntityModels());
+        return new AttachmentItemRenderer();
     });
 
-    public AttachmentItemRenderer(BlockEntityRenderDispatcher pBlockEntityRenderDispatcher, EntityModelSet pEntityModelSet) {
+    public AttachmentItemRenderer() {
     }
 
     @Override

@@ -8,11 +8,6 @@ import java.lang.Math;
 
 /** CPU conversions for the hand pose and ModelView matrices split by Minecraft 1.21.1. */
 public final class FirstPersonRenderMath {
-    /**
-     * 26.3 没有全局 ModelView 矩阵，第一人称手部几何直接以单位 ModelView 绘制（视图变换都在 PoseStack 中）。
-     */
-    public static final Matrix4fc HAND_MODEL_VIEW = new Matrix4f();
-
     private FirstPersonRenderMath() {
     }
 

@@ -1,5 +1,7 @@
 package com.tacz.guns.mixin.client;
 
+import com.tacz.guns.client.renderer.TaczRenderStateKeys;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import com.tacz.guns.client.animation.third.InnerThirdPersonManager;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -12,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(HumanoidModel.class)
-public class HumanoidModelMixin<T extends LivingEntity> {
+public class HumanoidModelMixin {
     @Shadow
     @Final
     public ModelPart head;
@@ -26,8 +28,12 @@ public class HumanoidModelMixin<T extends LivingEntity> {
     @Final
     public ModelPart rightArm;
 
-    @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At(value = "TAIL"))
-    private void setRotationAnglesHead(T entityIn, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
-        InnerThirdPersonManager.setRotationAnglesHead(entityIn, rightArm, leftArm, body, head, limbSwingAmount);
+    @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At(value = "TAIL"))
+    private void setRotationAnglesHead(HumanoidRenderState state, CallbackInfo ci) {
+        // 26.3 的模型只拿到渲染状态，实体由提取阶段挂在状态上
+        LivingEntity entity = state.getData(TaczRenderStateKeys.LIVING_ENTITY);
+        if (entity != null) {
+            InnerThirdPersonManager.setRotationAnglesHead(entity, rightArm, leftArm, body, head, state.walkAnimationSpeed);
+        }
     }
 }

@@ -30,8 +30,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
+    /**
+     * 26.3 的手部与世界共用 bobHurt/bobView；手部渲染期间置位，用来区分两类事件。
+     */
     @Unique
-    private boolean tacz$useFovSetting;
+    private boolean tacz$renderingHand;
 
     @Inject(method = "renderLevel", at = @At("HEAD"))
     private void tacz$beginScopeFrame(CallbackInfo ci) {
@@ -45,17 +48,20 @@ public abstract class GameRendererMixin {
     private void tacz$renderScopesAroundHands(GameRenderer renderer, CameraRenderState camera, PlayerRenderState player,
                                               GpuTextureView depth, Operation<Void> original) {
         ScopeRenderer.beforeHands();
-        original.call(renderer, camera, player, depth);
+        tacz$renderingHand = true;
+        try {
+            original.call(renderer, camera, player, depth);
+        } finally {
+            tacz$renderingHand = false;
+        }
         ScopeRenderer.afterHands(depth);
     }
 
-    @Shadow
-    public abstract Minecraft getMinecraft();
-
     @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
-    public void onBobHurt(PoseStack pMatrixStack, float pPartialTicks, CallbackInfo ci) {
+    public void onBobHurt(CameraRenderState cameraState, PoseStack pMatrixStack, CallbackInfo ci) {
+        float pPartialTicks = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
         // 取消受伤导致的视角摇晃
-        if (this.getMinecraft().getCameraEntity() instanceof LocalPlayer player && !player.isDeadOrDying()) {
+        if (Minecraft.getInstance().getCameraEntity() instanceof LocalPlayer player && !player.isDeadOrDying()) {
             if (GunHurtBobTweak.onHurtBobTweak(player, pMatrixStack, pPartialTicks)) {
                 ci.cancel();
                 return;
@@ -63,7 +69,7 @@ public abstract class GameRendererMixin {
         }
         // 触发其他事件
         boolean cancel;
-        if (!tacz$useFovSetting) {
+        if (tacz$renderingHand) {
             var event = new RenderItemInHandBobEvent.BobHurt();
             RenderItemInHandBobEvent.HURT.invoker().post(event);
             cancel = event.isCanceled();
@@ -78,9 +84,9 @@ public abstract class GameRendererMixin {
     }
 
     // 第三个旋转是受伤倾斜；保持死亡旋转及受击方向的前后旋转不变。
-    @ModifyArg(method = "bobHurt", at = @At(value = "INVOKE", target = "Lcom/mojang/math/Axis;rotationDegrees(F)Lorg/joml/Quaternionf;", ordinal = 2), index = 0)
+    @ModifyArg(method = "bobHurt", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;rotateDegrees(Lcom/mojang/math/Axis;F)V", ordinal = 2), index = 1)
     private float tacz$scaleHeldGunHurtTilt(float angle) {
-        Minecraft minecraft = this.getMinecraft();
+        Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.options.getCameraType().isFirstPerson()
                 && minecraft.getCameraEntity() instanceof LocalPlayer player
                 && !player.isDeadOrDying()
@@ -94,9 +100,9 @@ public abstract class GameRendererMixin {
     }
 
     @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
-    public void onBobView(PoseStack pMatrixStack, float pPartialTicks, CallbackInfo ci) {
+    public void onBobView(CameraRenderState cameraState, PoseStack pMatrixStack, CallbackInfo ci) {
         boolean cancel;
-        if (!tacz$useFovSetting) {
+        if (tacz$renderingHand) {
             var event = new RenderItemInHandBobEvent.BobView();
             RenderItemInHandBobEvent.VIEW.invoker().post(event);
             cancel = event.isCanceled();
@@ -110,13 +116,4 @@ public abstract class GameRendererMixin {
         }
     }
 
-    /**
-     * 是一个 hack 实现。因为 getFov 这个方法只有在构建 投影矩阵 的时候调用。
-     * 因此可以根据 getFov 中的 pUseFovSetting 来判断当前准备渲染 Level 还是渲染 HandWithItem 。
-     * 至于为什么不直接对 renderItemInHand 这个方法 mixin ，是因为安装了 Optifine 之后，这个方法的内容被大幅度修改了。
-     */
-    @Inject(method = "getFov", at = @At("HEAD"))
-    public void switchRenderType(Camera pActiveRenderInfo, float pPartialTicks, boolean pUseFOVSetting, CallbackInfoReturnable<Double> cir) {
-        this.tacz$useFovSetting = pUseFOVSetting;
-    }
 }

@@ -33,11 +33,10 @@ public class AmmoItemRenderer implements DynamicItemRenderer {
     private static final SlotModel SLOT_AMMO_MODEL = new SlotModel();
 
     public static final Supplier<AmmoItemRenderer> INSTANCE = Suppliers.memoize(() -> {
-        Minecraft client = Minecraft.getInstance();
-        return new AmmoItemRenderer(client.getBlockEntityRenderDispatcher(), client.getEntityModels());
+        return new AmmoItemRenderer();
     });
 
-    public AmmoItemRenderer(BlockEntityRenderDispatcher pBlockEntityRenderDispatcher, EntityModelSet pEntityModelSet) {
+    public AmmoItemRenderer() {
     }
 
     private static void applyPositioningNodeTransform(List<BedrockPart> nodePath, PoseStack poseStack, Vector3f scale) {

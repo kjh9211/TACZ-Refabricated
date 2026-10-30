@@ -28,11 +28,10 @@ public class GunSmithTableItemRenderer implements DynamicItemRenderer {
     private static final SlotModel SLOT_BLOCK_MODEL = new SlotModel();
 
     public static final Supplier<GunSmithTableItemRenderer> INSTANCE = Suppliers.memoize(() -> {
-        Minecraft client = Minecraft.getInstance();
-        return new GunSmithTableItemRenderer(client.getBlockEntityRenderDispatcher(), client.getEntityModels());
+        return new GunSmithTableItemRenderer();
     });
 
-    public GunSmithTableItemRenderer(BlockEntityRenderDispatcher dispatcher, EntityModelSet modelSet) {
+    public GunSmithTableItemRenderer() {
     }
 
     @Override

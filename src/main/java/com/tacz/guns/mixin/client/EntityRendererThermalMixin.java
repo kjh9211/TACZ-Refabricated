@@ -1,5 +1,7 @@
 package com.tacz.guns.mixin.client;
 
+import net.minecraft.world.entity.LivingEntity;
+import com.tacz.guns.client.renderer.TaczRenderStateKeys;
 import com.tacz.guns.client.renderer.scope.ScopeThermalRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -18,5 +20,8 @@ public abstract class EntityRendererThermalMixin<T extends Entity, S extends Ent
             at = @At("RETURN"))
     private void tacz$markHeatSource(T entity, float partialTicks, CallbackInfoReturnable<S> cir) {
         ScopeThermalRenderer.markHeatSource(entity, cir.getReturnValue());
+        if (entity instanceof LivingEntity living) {
+            cir.getReturnValue().setData(TaczRenderStateKeys.LIVING_ENTITY, living);
+        }
     }
 }

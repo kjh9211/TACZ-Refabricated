@@ -1,5 +1,6 @@
 package com.tacz.guns.client.renderer.item;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import cn.sh1rocu.simplebedrockmodel.api.event.ViewportEvent;
 import com.github.mcmodderanchor.simplebedrockmodel.v1.client.handler.FirstPersonRenderHandler;
 import com.github.mcmodderanchor.simplebedrockmodel.v1.common.resource.pojo.ParticleEffectData;
@@ -298,7 +299,7 @@ public class GunItemRendererWrapper extends AnimateGeoItemRenderer<BedrockGunMod
             double levelRenderFov = CameraSetupEvent.WORLD_FOV_DYNAMICS.get();
             // PoseStack 包含相机逆旋转；先合并 shader 的 ModelView，再按视图轴补偿 FOV。
             muzzleRenderOffset.set(FirstPersonRenderMath.muzzleOffset(
-                    FirstPersonRenderMath.HAND_MODEL_VIEW, poseStack.last().pose(), itemRenderFov, levelRenderFov));
+                    RenderSystem.getModelViewStack(), poseStack.last().pose(), itemRenderFov, levelRenderFov));
             poseStack.popPose();
         }
     }

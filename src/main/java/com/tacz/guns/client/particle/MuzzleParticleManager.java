@@ -1,5 +1,6 @@
 package com.tacz.guns.client.particle;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.github.mcmodderanchor.simplebedrockmodel.v1.common.resource.pojo.ParticleEffectData;
 import com.github.mcmodderanchor.simplebedrockmodel.v1.particle.data.ParticleEffectDefinition;
 import com.github.mcmodderanchor.simplebedrockmodel.v1.particle.firstperson.FirstPersonParticleSystem;
@@ -318,7 +319,7 @@ public final class MuzzleParticleManager {
             // 投递到世界空间的粒子（枪烟等）尺寸按手部 FOV 的观感缩放，与枪体/枪焰保持一致
             emitter.setWorldParticleScale(getWorldParticleScale());
             emitter.setEmitterTransform(new Matrix4f(basePoseInv).mul(muzzleView),
-                    FirstPersonRenderMath.worldParticlePose(FirstPersonRenderMath.HAND_MODEL_VIEW, muzzleView,
+                    FirstPersonRenderMath.worldParticlePose(RenderSystem.getModelViewStack(), muzzleView,
                             camera.rotation(), getHandToWorldTanRatio()));
         }
 

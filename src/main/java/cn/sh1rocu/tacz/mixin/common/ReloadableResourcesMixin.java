@@ -1,5 +1,7 @@
 package cn.sh1rocu.tacz.mixin.common;
 
+import net.minecraft.server.ReloadableServerRegistries;
+import java.util.concurrent.CompletionStage;
 import cn.sh1rocu.tacz.util.neoforge.EventHooks;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.commands.Commands;
@@ -26,20 +28,20 @@ public abstract class ReloadableResourcesMixin {
     @Unique
     private static ReloadableServerResources tacz$serverResources;
 
-    @Inject(method = "method_58296", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/packs/resources/SimpleReloadInstance;create(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/List;Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/concurrent/CompletableFuture;Z)Lnet/minecraft/server/packs/resources/ReloadInstance;", shift = At.Shift.BEFORE))
-    private static void tacz$loadResources(CallbackInfoReturnable<CompletableFuture<ReloadableServerResources>> cir, @Local ReloadableServerResources reloadableServerResources) {
+    @Inject(method = "lambda$loadResources$2", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/packs/resources/SimpleReloadInstance;create(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/List;Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/concurrent/CompletableFuture;Z)Lnet/minecraft/server/packs/resources/ReloadInstance;", shift = At.Shift.BEFORE))
+    private static void tacz$loadResources(CallbackInfoReturnable<CompletionStage<?>> cir, @Local ReloadableServerResources reloadableServerResources) {
         tacz$serverResources = reloadableServerResources;
     }
 
-    @ModifyArg(method = "method_58296", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/packs/resources/SimpleReloadInstance;create(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/List;Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/concurrent/CompletableFuture;Z)Lnet/minecraft/server/packs/resources/ReloadInstance;"))
-    private static List<PreparableReloadListener> tacz$addReloadListener(List<PreparableReloadListener> original, @Local(argsOnly = true) LayeredRegistryAccess<RegistryLayer> registryAccess) {
+    @ModifyArg(method = "lambda$loadResources$2", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/packs/resources/SimpleReloadInstance;create(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/List;Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/concurrent/CompletableFuture;Z)Lnet/minecraft/server/packs/resources/ReloadInstance;"))
+    private static List<PreparableReloadListener> tacz$addReloadListener(List<PreparableReloadListener> original, @Local(argsOnly = true) ReloadableServerRegistries.LoadResult fullRegistries) {
         ArrayList<PreparableReloadListener> listeners = new ArrayList<>(original);
-        listeners.addAll(EventHooks.onResourceReload(tacz$serverResources, registryAccess.compositeAccess()));
+        listeners.addAll(EventHooks.onResourceReload(tacz$serverResources, fullRegistries.layers().compositeAccess()));
         return listeners;
     }
 
     @Inject(method = "loadResources", at = @At(value = "TAIL"))
-    private static void tacz$finishedLoadResources(ResourceManager resourceManager, LayeredRegistryAccess<RegistryLayer> registries, FeatureFlagSet enabledFeatures, Commands.CommandSelection commandSelection, int functionCompilationLevel, Executor backgroundExecutor, Executor gameExecutor, CallbackInfoReturnable<CompletableFuture<ReloadableServerResources>> cir) {
+    private static void tacz$finishedLoadResources(CallbackInfoReturnable<CompletableFuture<ReloadableServerResources>> cir) {
         tacz$serverResources = null;
     }
 }

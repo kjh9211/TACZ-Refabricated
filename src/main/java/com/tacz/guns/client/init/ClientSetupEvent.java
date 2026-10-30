@@ -1,5 +1,11 @@
 package com.tacz.guns.client.init;
 
+import net.minecraft.client.Minecraft;
+import com.tacz.guns.client.event.PreventsHotbarEvent;
+import com.tacz.guns.client.event.RenderCrosshairEvent;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.tacz.guns.GunMod;
 import com.tacz.guns.api.client.other.ThirdPersonManager;
@@ -86,6 +92,21 @@ public class ClientSetupEvent {
         HudElementRegistry.addLast(hudId("kill_amount"), KillAmountOverlay.INSTANCE);
         HudElementRegistry.addLast(hudId("interact_key_text"), InteractKeyTextOverlay.INSTANCE);
         HudElementRegistry.addLast(hudId("display_case_lock_hint"), DisplayCaseLockHintOverlay.INSTANCE);
+        // 持枪时由 TACZ 接管准星，按需隐藏快捷栏（替代 1.21.1 的 GuiMixin）
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (graphics, deltaTracker) -> {
+            CallbackInfo ci = new CallbackInfo("crosshair", true);
+            RenderCrosshairEvent.onRenderOverlay(graphics, Minecraft.getInstance().getWindow(), deltaTracker, ci);
+            if (!ci.isCancelled()) {
+                vanilla.extractRenderState(graphics, deltaTracker);
+            }
+        });
+        HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, vanilla -> (graphics, deltaTracker) -> {
+            AtomicBoolean cancelled = new AtomicBoolean(false);
+            PreventsHotbarEvent.onRenderHotbarEvent(cancelled);
+            if (!cancelled.get()) {
+                vanilla.extractRenderState(graphics, deltaTracker);
+            }
+        });
     }
 
     public static void onClientSetup() {

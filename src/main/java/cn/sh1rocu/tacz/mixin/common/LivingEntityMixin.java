@@ -1,5 +1,8 @@
 package cn.sh1rocu.tacz.mixin.common;
 
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.component.SwingAnimation;
 import cn.sh1rocu.tacz.api.event.LivingHurtEvent;
 import cn.sh1rocu.tacz.api.event.LivingKnockBackEvent;
 import cn.sh1rocu.tacz.api.extension.IItem;
@@ -30,17 +33,17 @@ public abstract class LivingEntityMixin {
         return original.add(BuiltInRegistries.ATTRIBUTE.wrapAsHolder(ModAttributes.BULLET_RESISTANCE));
     }
 
-    @Inject(method = "swing(Lnet/minecraft/world/InteractionHand;Z)V", at = @At("HEAD"), cancellable = true)
-    private void tacz$swingHand(InteractionHand hand, boolean bl, CallbackInfo ci) {
+    @Inject(method = "swing(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/component/SwingAnimation;Z)Z", at = @At("HEAD"), cancellable = true)
+    private void tacz$swingHand(InteractionHand hand, SwingAnimation animation, boolean sendToSwingingEntity, CallbackInfoReturnable<Boolean> ci) {
         ItemStack stack = this.getItemInHand(hand);
         if (!stack.isEmpty() && stack.getItem() instanceof IItem swing) {
             if (swing.tacz$onEntitySwing(stack, (LivingEntity) (Object) this))
-                ci.cancel();
+                ci.setReturnValue(false);
         }
     }
 
-    @ModifyVariable(method = "actuallyHurt", at = @At(value = "LOAD", ordinal = 0), index = 2)
-    private float tacz$livingHurtEvent(float value, DamageSource pDamageSource, @Share("hurt") LocalRef<LivingHurtEvent> eventRef) {
+    @ModifyVariable(method = "actuallyHurt", at = @At(value = "LOAD", ordinal = 0), index = 3)
+    private float tacz$livingHurtEvent(float value, ServerLevel level, DamageSource pDamageSource, @Share("hurt") LocalRef<LivingHurtEvent> eventRef) {
         LivingHurtEvent event = new LivingHurtEvent((LivingEntity) (Object) this, pDamageSource, value);
         eventRef.set(event);
         LivingHurtEvent.CALLBACK.invoker().onLivingHurt(event);
@@ -50,12 +53,12 @@ public abstract class LivingEntityMixin {
     }
 
     @Inject(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getDamageAfterArmorAbsorb(Lnet/minecraft/world/damagesource/DamageSource;F)F"), cancellable = true)
-    private void tacz$shouldCancelHurt(DamageSource damageSource, float f, CallbackInfo ci, @Share("hurt") LocalRef<LivingHurtEvent> eventRef) {
+    private void tacz$shouldCancelHurt(ServerLevel level, DamageSource damageSource, float f, CallbackInfo ci, @Share("hurt") LocalRef<LivingHurtEvent> eventRef) {
         if (eventRef.get().getAmount() <= 0)
             ci.cancel();
     }
 
-    @ModifyVariable(method = "knockback", at = @At("HEAD"), ordinal = 0, argsOnly = true)
+    @ModifyVariable(method = "knockback(DDDLnet/minecraft/world/damagesource/DamageSource;FZ)V", at = @At("HEAD"), ordinal = 0, argsOnly = true)
     private double tacz$modifyKnockbackStrength(double strength, double ogstrength, double xRatio, double zRatio, @Share("event") LocalRef<LivingKnockBackEvent> eventRef) {
         LivingKnockBackEvent event = new LivingKnockBackEvent((LivingEntity) (Object) this, (float) strength, xRatio, zRatio);
         LivingKnockBackEvent.CALLBACK.invoker().onLivingKnockBack(event);
@@ -66,7 +69,7 @@ public abstract class LivingEntityMixin {
         return strength;
     }
 
-    @ModifyVariable(method = "knockback", at = @At("HEAD"), ordinal = 1, argsOnly = true)
+    @ModifyVariable(method = "knockback(DDDLnet/minecraft/world/damagesource/DamageSource;FZ)V", at = @At("HEAD"), ordinal = 1, argsOnly = true)
     private double tacz$modifyRatioX(double ratioX, @Share("event") LocalRef<LivingKnockBackEvent> eventRef) {
         var event = eventRef.get();
         if (event.getOriginalRatioX() != event.getRatioX())
@@ -74,7 +77,7 @@ public abstract class LivingEntityMixin {
         return ratioX;
     }
 
-    @ModifyVariable(method = "knockback", at = @At("HEAD"), ordinal = 2, argsOnly = true)
+    @ModifyVariable(method = "knockback(DDDLnet/minecraft/world/damagesource/DamageSource;FZ)V", at = @At("HEAD"), ordinal = 2, argsOnly = true)
     private double tacz$modifyRatioZ(double ratioZ, @Share("event") LocalRef<LivingKnockBackEvent> eventRef) {
         var event = eventRef.get();
         if (event.getOriginalRatioZ() != event.getRatioZ())
@@ -82,8 +85,9 @@ public abstract class LivingEntityMixin {
         return ratioZ;
     }
 
-    @Inject(method = "knockback", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getAttributeValue(Lnet/minecraft/core/Holder;)D"), cancellable = true)
-    private void tacz$shouldCancelKnockback(double strength, double xRatio, double zRatio, CallbackInfo ci, @Share("event") LocalRef<LivingKnockBackEvent> eventRef) {
+    @Inject(method = "knockback(DDDLnet/minecraft/world/damagesource/DamageSource;FZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getAttributeValue(Lnet/minecraft/core/Holder;)D"), cancellable = true)
+    private void tacz$shouldCancelKnockback(double strength, double xRatio, double zRatio, DamageSource source, float damage, boolean comesFromEffect,
+                                            CallbackInfo ci, @Share("event") LocalRef<LivingKnockBackEvent> eventRef) {
         if (eventRef.get().isCanceled())
             ci.cancel();
     }

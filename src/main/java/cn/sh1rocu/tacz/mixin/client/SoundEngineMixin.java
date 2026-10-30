@@ -1,5 +1,7 @@
 package cn.sh1rocu.tacz.mixin.client;
 
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
 import cn.sh1rocu.tacz.api.mixin.ChannelAccessHandleInjection;
 import cn.sh1rocu.tacz.util.SoundConsumerStorage;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -24,7 +26,7 @@ import java.util.function.Consumer;
 public abstract class SoundEngineMixin {
     // From Kilt
     @Inject(method = "play", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sounds/ChannelAccess$ChannelHandle;execute(Ljava/util/function/Consumer;)V", shift = At.Shift.AFTER))
-    private void tacz$prepareChannelInfo(SoundInstance soundInstance, CallbackInfo ci, @Local ChannelAccess.ChannelHandle channelHandle, @Local Sound sound) {
+    private void tacz$prepareChannelInfo(SoundInstance soundInstance, CallbackInfoReturnable<?> ci, @Local ChannelAccess.ChannelHandle channelHandle, @Local Sound sound) {
         var injection = ((ChannelAccessHandleInjection) channelHandle);
 
         if (sound.shouldStream())
@@ -37,7 +39,7 @@ public abstract class SoundEngineMixin {
     }
 
     // From Kilt
-    @ModifyArg(method = "method_19757", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sounds/ChannelAccess$ChannelHandle;execute(Ljava/util/function/Consumer;)V"))
+    @ModifyArg(method = "lambda$play$1", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sounds/ChannelAccess$ChannelHandle;execute(Ljava/util/function/Consumer;)V"))
     private static Consumer<Channel> tacz$storeSourceConsumer(Consumer<Channel> consumer) {
         SoundConsumerStorage.soundConsumerChannels.add(consumer);
         return consumer;
@@ -45,7 +47,7 @@ public abstract class SoundEngineMixin {
 
     // 暂时用不到
     // From Kilt
-/*    @ModifyArg(method = "method_19758", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sounds/ChannelAccess$ChannelHandle;execute(Ljava/util/function/Consumer;)V"))
+/*    @ModifyArg(method = "lambda$play$3", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sounds/ChannelAccess$ChannelHandle;execute(Ljava/util/function/Consumer;)V"))
     private static Consumer<Channel> tacz$storeStreamConsumer(Consumer<Channel> consumer) {
         SoundConsumerStorage.soundConsumerChannels.add(consumer);
         return consumer;
