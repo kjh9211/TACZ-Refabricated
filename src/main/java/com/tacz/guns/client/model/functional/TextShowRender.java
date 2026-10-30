@@ -1,5 +1,7 @@
 package com.tacz.guns.client.model.functional;
 
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -73,8 +75,8 @@ public class TextShowRender implements IFunctionalRenderer {
             poseStack2.last().normal().mul(normal);
             poseStack2.last().pose().mul(pose);
             poseStack2.scale(2 / 300f * scale, -2 / 300f * scale, -2 / 300f);
-            font.drawInBatch(text, -xOffset, -font.lineHeight / 2f, color, shadow, poseStack2.last().pose(), bufferSource, Font.DisplayMode.NORMAL, 0, packLight);
-            RenderHelper.endBatch(bufferSource);
+            RenderHelper.collectorOf(bufferSource).submitText(poseStack2, -xOffset, -font.lineHeight / 2f,
+                    FormattedCharSequence.forward(text, Style.EMPTY), shadow, Font.DisplayMode.NORMAL, packLight, color, 0, 0);
         });
     }
 }

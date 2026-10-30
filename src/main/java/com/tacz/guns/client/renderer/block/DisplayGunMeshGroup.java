@@ -88,7 +88,7 @@ public class DisplayGunMeshGroup {
                 return LightCoordsUtil.pack(15, 15);
             }
             BlockEntity blockEntity = owner.getBlockEntity();
-            return LevelRenderer.getLightColor(blockEntity.getLevel(), blockEntity.getBlockPos());
+            return LightCoordsUtil.getLightCoords(blockEntity.getLevel(), blockEntity.getBlockPos());
         }
 
         @Override
@@ -178,7 +178,7 @@ public class DisplayGunMeshGroup {
 
         int range = RenderConfig.GUN_LOD_RENDER_DISTANCE.get();
         boolean useLod = range == 0 || blockEntity.getBlockPos().distToCenterSqr(
-                Minecraft.getInstance().gameRenderer.mainCamera().getPosition()) >= (double) range * range;
+                Minecraft.getInstance().gameRenderer.mainCamera().position()) >= (double) range * range;
         return variants.select(useLod);
     }
 }

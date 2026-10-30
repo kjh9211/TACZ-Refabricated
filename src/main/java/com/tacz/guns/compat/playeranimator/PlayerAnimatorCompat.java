@@ -102,7 +102,7 @@ public class PlayerAnimatorCompat {
         return INSTALLED;
     }
 
-    public static Runnable captureModelState(PlayerModel<?> model) {
+    public static Runnable captureModelState(PlayerModel model) {
         return isInstalled() ? PlayerAnimatorModelState.capture(model) : () -> {
         };
     }

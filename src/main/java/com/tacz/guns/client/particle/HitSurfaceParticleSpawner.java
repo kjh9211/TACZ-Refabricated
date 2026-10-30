@@ -1,5 +1,7 @@
 package com.tacz.guns.client.particle;
 
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.util.ARGB;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.tacz.guns.api.TimelessAPI;
@@ -185,12 +187,12 @@ public final class HitSurfaceParticleSpawner {
         }
         if (DUST.equals(particleId)) {
             float[] color = colorOrDefault(particle.getColor(), 1.0f, 0.35f, 0.1f);
-            return new DustParticleOptions(new Vector3f(color[0], color[1], color[2]), positiveScale(particle));
+            return new DustParticleOptions(ARGB.colorFromFloat(1.0f, color[0], color[1], color[2]), positiveScale(particle));
         }
         if (DUST_COLOR_TRANSITION.equals(particleId)) {
             float[] color = colorOrDefault(particle.getColor(), 1.0f, 0.35f, 0.1f);
-            Vector3f fromColor = new Vector3f(color[0], color[1], color[2]);
-            Vector3f toColor = new Vector3f(color[0] * 0.25f, color[1] * 0.25f, color[2] * 0.25f);
+            int fromColor = ARGB.colorFromFloat(1.0f, color[0], color[1], color[2]);
+            int toColor = ARGB.colorFromFloat(1.0f, color[0] * 0.25f, color[1] * 0.25f, color[2] * 0.25f);
             return new DustColorTransitionOptions(fromColor, toColor, positiveScale(particle));
         }
         if (ITEM.equals(particleId)) {
@@ -229,7 +231,9 @@ public final class HitSurfaceParticleSpawner {
         String color = particle.getColor();
         if (StringUtils.isNotBlank(color)) {
             float[] rgb = ColorHex.colorTextToRbgFloatArray(color);
-            result.setColor(rgb[0], rgb[1], rgb[2]);
+            if (result instanceof SingleQuadParticle quad) {
+                quad.setColor(rgb[0], rgb[1], rgb[2]);
+            }
         }
         Float scale = particle.getScale();
         if (scale != null && scale > 0 && !usesScaleInParticleOptions(particle)) {
@@ -247,7 +251,7 @@ public final class HitSurfaceParticleSpawner {
     }
 
     private static Vec3 randomPosition(RandomSource random, Vec3 hitPos, Direction direction, float surfaceOffset, float randomOffset) {
-        Vec3 normal = Vec3.atLowerCornerOf(direction.getNormal());
+        Vec3 normal = Vec3.atLowerCornerOf(direction.getUnitVec3i());
         double offsetX = randomOffset == 0 ? 0 : random.nextGaussian() * randomOffset;
         double offsetY = randomOffset == 0 ? 0 : random.nextGaussian() * randomOffset;
         double offsetZ = randomOffset == 0 ? 0 : random.nextGaussian() * randomOffset;
@@ -255,7 +259,7 @@ public final class HitSurfaceParticleSpawner {
     }
 
     private static Vec3 randomVelocity(RandomSource random, Direction direction, float normalSpeed, float randomSpeed, float spreadAngle) {
-        Vec3 normal = Vec3.atLowerCornerOf(direction.getNormal()).normalize();
+        Vec3 normal = Vec3.atLowerCornerOf(direction.getUnitVec3i()).normalize();
         Vec3 tangent = Math.abs(normal.y) > 0.9 ? new Vec3(1, 0, 0) : normal.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 bitangent = normal.cross(tangent).normalize();
         double spread = Math.tan(Math.toRadians(spreadAngle));

@@ -5,7 +5,6 @@ import com.github.mcmodderanchor.simplebedrockmodel.v1.client.handler.FirstPerso
 import com.github.mcmodderanchor.simplebedrockmodel.v1.common.resource.pojo.ParticleEffectData;
 import com.github.mcmodderanchor.simplebedrockmodel.v1.particle.firstperson.FirstPersonParticleSystem;
 import com.google.common.base.Suppliers;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -170,15 +169,16 @@ public class GunItemRendererWrapper extends AnimateGeoItemRenderer<BedrockGunMod
             float zoom = iGun.getAimingZoom(stack);
             float multiplier = 1 - aimingProgress + aimingProgress / (float) Math.sqrt(zoom);
             Quaternionf quaternion = MathUtil.multiplyQuaternion(model.getCameraAnimationObject().rotationQuaternion, multiplier);
-            poseStack.mulPose(quaternion);
+            poseStack.rotate(quaternion);
             // 截至目前，摄像机动画数据已消费完毕。是否有更好的清理动画数据的方法？
             model.cleanCameraAnimationTransform();
         });
     }
 
     @Override
-    public void renderFirstPerson(LocalPlayer player, ItemStack stack, ItemDisplayContext ctx, PoseStack poseStack, MultiBufferSource bufferSource,
-                                  int light, float partialTick) {
+    public void renderFirstPerson(LocalPlayer player, ItemStack stack, ItemDisplayContext ctx, PoseStack poseStack,
+                                  cn.sh1rocu.simplebedrockmodel.api.render.MultiBufferSource sbmBufferSource, int light, float partialTick) {
+        MultiBufferSource bufferSource = MultiBufferSource.of(sbmBufferSource);
         if (!(stack.getItem() instanceof IGun)) {
             return;
         }
@@ -298,7 +298,7 @@ public class GunItemRendererWrapper extends AnimateGeoItemRenderer<BedrockGunMod
             double levelRenderFov = CameraSetupEvent.WORLD_FOV_DYNAMICS.get();
             // PoseStack 包含相机逆旋转；先合并 shader 的 ModelView，再按视图轴补偿 FOV。
             muzzleRenderOffset.set(FirstPersonRenderMath.muzzleOffset(
-                    RenderSystem.getModelViewMatrix(), poseStack.last().pose(), itemRenderFov, levelRenderFov));
+                    FirstPersonRenderMath.HAND_MODEL_VIEW, poseStack.last().pose(), itemRenderFov, levelRenderFov));
             poseStack.popPose();
         }
     }
@@ -397,7 +397,7 @@ public class GunItemRendererWrapper extends AnimateGeoItemRenderer<BedrockGunMod
         if (currentEntity == null) return;
 
         Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
-        Vec3 camPos = camera.getPosition();
+        Vec3 camPos = camera.position();
 
         // 实体物品的 PoseStack 已是世界朝向，相机旋转由全局 ModelView 处理。
         Matrix4f muzzleWorld = ParticleRenderMath.worldPose(pose, camPos.x, camPos.y, camPos.z);

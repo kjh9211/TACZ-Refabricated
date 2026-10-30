@@ -1,7 +1,7 @@
 package com.tacz.guns.client.model.bedrock;
 
+import org.joml.Vector3fc;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.tacz.guns.mixin.client.RenderSystemAccessor;
 import org.joml.Matrix3f;
 import org.joml.Vector3f;
 
@@ -9,6 +9,8 @@ public final class UnshadedVertexConsumer implements VertexConsumer {
     private static final float FALLBACK_NORMAL_X = 0.0F;
     private static final float FALLBACK_NORMAL_Y = 1.0F;
     private static final float FALLBACK_NORMAL_Z = 0.0F;
+
+    private static final Vector3fc PRIMARY_LIGHT = new Vector3f(0.2F, 1.0F, -0.7F).normalize();
 
     private final VertexConsumer delegate;
     private final float normalX;
@@ -18,8 +20,8 @@ public final class UnshadedVertexConsumer implements VertexConsumer {
     private UnshadedVertexConsumer(VertexConsumer delegate) {
         this.delegate = delegate;
 
-        Vector3f[] lightDirections = RenderSystemAccessor.getShaderLightDirections();
-        Vector3f primaryLight = lightDirections.length > 0 ? lightDirections[0] : null;
+        // 26.3 的光照方向改为按渲染阶段写入 UBO，顶点生成时无法读取；按原版默认漫反射主光方向处理。
+        Vector3fc primaryLight = PRIMARY_LIGHT;
         if (primaryLight == null) {
             this.normalX = FALLBACK_NORMAL_X;
             this.normalY = FALLBACK_NORMAL_Y;
@@ -111,4 +113,22 @@ public final class UnshadedVertexConsumer implements VertexConsumer {
         return this;
     }
 
+
+    @Override
+    public VertexConsumer setLineWidth(float width) {
+        delegate.setLineWidth(width);
+        return this;
+    }
+
+    @Override
+    public VertexConsumer setUv3(float u, float v) {
+        delegate.setUv3(u, v);
+        return this;
+    }
+
+    @Override
+    public VertexConsumer setColor(int color) {
+        delegate.setColor(color);
+        return this;
+    }
 }

@@ -1,5 +1,6 @@
 package com.tacz.guns.client.renderer.block;
 
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.github.mcmodderanchor.simplebedrockmodel.v2.client.mesh.capture.GeometryCollector;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.vertex.VertexFormat;
@@ -179,7 +180,7 @@ public class DisplayGunGeometry {
     public static void renderModel(ExternalGunModel external, DisplayGunModelInstance instance, PoseStack pose,
                                     Identifier texture, GeometryCollector collector) {
         var buffer = collector.buffer(RenderTypes.entityCutout(texture),
-                TaczRenderTypes.displayGunEmissive(texture), VertexFormat.Mode.QUADS);
+                TaczRenderTypes.displayGunEmissive(texture), PrimitiveTopology.QUADS);
         external.model().renderBoneTree(instance, pose, buffer, 0, OverlayTexture.NO_OVERLAY,
                 1, 1, 1, 1, true, true);
     }

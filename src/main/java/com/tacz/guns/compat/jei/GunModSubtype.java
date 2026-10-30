@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class GunModSubtype {
     public static ISubtypeInterpreter<ItemStack> getAmmoSubtype() {
-        return new ISubtypeInterpreter<>() {
+        return new ISubtypeInterpreter<ItemStack>() {
             @Override
             public @Nullable Object getSubtypeData(ItemStack stack, UidContext uidContext) {
                 return getLegacyStringSubtypeInfo(stack, uidContext);
@@ -24,7 +24,7 @@ public class GunModSubtype {
     }
 
     public static ISubtypeInterpreter<ItemStack> getGunSubtype() {
-        return new ISubtypeInterpreter<>() {
+        return new ISubtypeInterpreter<ItemStack>() {
             @Override
             public @Nullable Object getSubtypeData(ItemStack stack, UidContext uidContext) {
                 return getLegacyStringSubtypeInfo(stack, uidContext);
@@ -40,7 +40,7 @@ public class GunModSubtype {
     }
 
     public static ISubtypeInterpreter<ItemStack> getAttachmentSubtype() {
-        return new ISubtypeInterpreter<>() {
+        return new ISubtypeInterpreter<ItemStack>() {
             @Override
             public @Nullable Object getSubtypeData(ItemStack stack, UidContext uidContext) {
                 return getLegacyStringSubtypeInfo(stack, uidContext);
@@ -56,7 +56,7 @@ public class GunModSubtype {
     }
 
     public static ISubtypeInterpreter<ItemStack> getTableSubType() {
-        return new ISubtypeInterpreter<>() {
+        return new ISubtypeInterpreter<ItemStack>() {
             @Override
             public @Nullable Object getSubtypeData(ItemStack stack, UidContext uidContext) {
                 return getLegacyStringSubtypeInfo(stack, uidContext);
@@ -72,7 +72,7 @@ public class GunModSubtype {
     }
 
     public static ISubtypeInterpreter<ItemStack> getAmmoBoxSubtype() {
-        return new ISubtypeInterpreter<>() {
+        return new ISubtypeInterpreter<ItemStack>() {
             @Override
             public @Nullable Object getSubtypeData(ItemStack stack, UidContext uidContext) {
                 return getLegacyStringSubtypeInfo(stack, uidContext);

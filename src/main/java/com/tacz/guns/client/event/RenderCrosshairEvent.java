@@ -1,11 +1,10 @@
 package com.tacz.guns.client.event;
 
+import net.minecraft.util.ARGB;
 import net.minecraft.client.renderer.RenderPipelines;
 
 import cn.sh1rocu.simplebedrockmodel.api.event.RenderFrameEvent;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.tacz.guns.GunMod;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.client.animation.statemachine.AnimationStateContext;
@@ -100,7 +99,6 @@ public class RenderCrosshairEvent {
                 renderCrosshair(guiGraphics, window);
             }
         });
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     public static void onRenderTick(RenderFrameEvent event) {
@@ -115,7 +113,7 @@ public class RenderCrosshairEvent {
         if (!options.getCameraType().isFirstPerson() && !shoulderSurfingForceShow) {
             return;
         }
-        if (options.hideGui) {
+        if (Minecraft.getInstance().gameRenderer.gameRenderState().guiRenderState.isHudHidden) {
             return;
         }
         MultiPlayerGameMode gameMode = Minecraft.getInstance().gameMode;
@@ -130,11 +128,10 @@ public class RenderCrosshairEvent {
 
         Identifier location = CrosshairType.getTextureLocation(RenderConfig.CROSSHAIR_TYPE.get());
 
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        RenderSystem.setShaderColor(1F, 1F, 1F, 0.9f);
         float x = width / 2f - 8;
         float y = height / 2f - 8;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, location, (int) x, (int) y, 0, 0, 16, 16, 16, 16);
+        // 26.3 的 GUI 改为逐次提交，颜色随 blit 传入，不再有全局 shader color
+        graphics.blit(RenderPipelines.GUI_TEXTURED, location, (int) x, (int) y, 0, 0, 16, 16, 16, 16, ARGB.white(0.9f));
     }
 
     private static void renderHitMarker(GuiGraphicsExtractor graphics, Window window) {
@@ -160,17 +157,13 @@ public class RenderCrosshairEvent {
         float x = width / 2f - 8;
         float y = height / 2f - 8;
 
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        if (!GunTime.isWithin(headShotTimestamp, KEEP_TIME)) {
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1 - fadeTime / KEEP_TIME);
-        } else {
-            RenderSystem.setShaderColor(1F, 0, 0, 1 - fadeTime / KEEP_TIME);
-        }
+        float alpha = 1 - fadeTime / KEEP_TIME;
+        int color = GunTime.isWithin(headShotTimestamp, KEEP_TIME) ? ARGB.colorFromFloat(alpha, 1F, 0, 0) : ARGB.white(alpha);
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, HIT_ICON, (int) (x - offset), (int) (y - offset), 0, 0, 8, 8, 16, 16);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, HIT_ICON, (int) (x + 8 + offset), (int) (y - offset), 8, 0, 8, 8, 16, 16);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, HIT_ICON, (int) (x - offset), (int) (y + 8 + offset), 0, 8, 8, 8, 16, 16);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, HIT_ICON, (int) (x + 8 + offset), (int) (y + 8 + offset), 8, 8, 8, 8, 16, 16);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, HIT_ICON, (int) (x - offset), (int) (y - offset), 0, 0, 8, 8, 16, 16, color);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, HIT_ICON, (int) (x + 8 + offset), (int) (y - offset), 8, 0, 8, 8, 16, 16, color);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, HIT_ICON, (int) (x - offset), (int) (y + 8 + offset), 0, 8, 8, 8, 16, 16, color);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, HIT_ICON, (int) (x + 8 + offset), (int) (y + 8 + offset), 8, 8, 8, 8, 16, 16, color);
     }
 
     public static void markHitTimestamp() {

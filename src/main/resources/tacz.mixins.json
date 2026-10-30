@@ -18,12 +18,11 @@
     "client.SubmitNodeCollectionMixin",
     "client.HumanoidModelMixin",
     "client.ItemInHandLayerMixin",
-    "client.ItemInHandRendererMixin",
+    "client.FirstPersonHandsAndItemsMixin",
+    "client.FirstPersonHandsAndItemsRendererMixin",
     "client.LanguageMixin",
     "client.LocalPlayerMixin",
     "client.MouseHandlerMixin",
-    "client.PlayerModelMixin",
-    "client.RenderSystemAccessor",
     "client.SoundManagerPreparationsMixin"
   ],
   "injectors": {

@@ -1,5 +1,6 @@
 package cn.sh1rocu.tacz.client;
 
+import net.minecraft.client.Minecraft;
 import cn.sh1rocu.simplebedrockmodel.api.event.RenderFrameEvent;
 import cn.sh1rocu.simplebedrockmodel.api.event.ViewportEvent;
 import cn.sh1rocu.tacz.api.event.*;
@@ -32,7 +33,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.Event;
@@ -102,7 +102,7 @@ public class TaCZFabricClient implements ClientModInitializer {
 
         RenderFrameEvent.EVENT.register(RenderCrosshairEvent::onRenderTick);
 
-        RenderLivingEvent.POST.register(RenderHeadShotAABB::onRenderEntity);
+        LevelRenderEvents.COLLECT_SUBMITS.register(RenderHeadShotAABB::onCollectSubmits);
 
         ClientTickEvents.START_CLIENT_TICK.register(TickAnimationEvent::tickAnimation);
         ClientTickEvents.END_CLIENT_TICK.register(TickAnimationEvent::tickAnimation);
@@ -125,8 +125,8 @@ public class TaCZFabricClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(SoundPlayManager::onClientTick);
 
-        WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((ctx, hitResult) -> {
-            if (hitResult instanceof BlockHitResult blockHitResult) {
+        LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((ctx, outline) -> {
+            if (Minecraft.getInstance().hitResult instanceof BlockHitResult blockHitResult) {
                 return GunPegboardHighlightEvent.onRenderBlockHighlight(ctx, blockHitResult);
             }
             return true;
@@ -146,15 +146,15 @@ public class TaCZFabricClient implements ClientModInitializer {
         InputEvent.Key.EVENT.register(GunDisplayCaseClientInteractionEvent::onUseKey);
         InputEvent.MouseButton.Post.EVENT.register(GunDisplayCaseClientInteractionEvent::onUseMouse);
 
-        WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((ctx, hitResult) -> {
-            if (hitResult instanceof BlockHitResult blockHitResult) {
+        LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((ctx, outline) -> {
+            if (Minecraft.getInstance().hitResult instanceof BlockHitResult blockHitResult) {
                 return GunDisplayCaseHighlightEvent.onRenderBlockHighlight(ctx, blockHitResult);
             }
             return true;
         });
 
         ScreenEvents.BEFORE_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-            var event = ScreenEvents.beforeRender(screen);
+            var event = ScreenEvents.beforeExtract(screen);
             event.addPhaseOrdering(HIGHEST, HIGH);
             event.addPhaseOrdering(HIGH, Event.DEFAULT_PHASE);
             event.addPhaseOrdering(Event.DEFAULT_PHASE, LOW);
@@ -162,7 +162,7 @@ public class TaCZFabricClient implements ClientModInitializer {
             event.register(HIGHEST, ScreenItemVboContext::beforeScreen);
         });
         ScreenEvents.BEFORE_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-            var event = ScreenEvents.afterRender(screen);
+            var event = ScreenEvents.afterExtract(screen);
             event.addPhaseOrdering(HIGHEST, HIGH);
             event.addPhaseOrdering(HIGH, Event.DEFAULT_PHASE);
             event.addPhaseOrdering(Event.DEFAULT_PHASE, LOW);

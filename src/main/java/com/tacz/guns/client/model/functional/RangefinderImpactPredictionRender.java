@@ -1,6 +1,5 @@
 package com.tacz.guns.client.model.functional;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -80,7 +79,7 @@ public class RangefinderImpactPredictionRender implements IFunctionalRenderer {
         int height = Minecraft.getInstance().getWindow().getGuiScaledHeight();
         Vector4f point = new Vector4f(0.0f, localY, 0.0f, 1.0f);
         point.mul(pose);
-        point.mul(RenderSystem.getProjectionMatrix());
+        point.mul(Minecraft.getInstance().gameRenderer.hudProjection.getMatrix(new Matrix4f()));
         if (point.w() <= 0.0f) {
             return Float.NaN;
         }

@@ -1,5 +1,6 @@
 package com.tacz.guns.client.renderer.block;
 
+import com.tacz.guns.util.RenderHelper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.tacz.guns.block.TargetBlock;
@@ -66,7 +67,7 @@ public class StatueRenderer extends LegacyBlockEntityRenderer<StatueBlockEntity>
 
                 ItemStack stack = blockEntity.getGunItem();
 
-                Minecraft.getInstance().getItemRenderer().renderStatic(
+                RenderHelper.renderItemStatic(
                         stack,
                         ItemDisplayContext.FIXED,
                         LightCoordsUtil.pack(15, 15),

@@ -1,6 +1,6 @@
 package com.tacz.guns.client.renderer.block;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.tacz.guns.util.RenderHelper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.tacz.guns.block.GunDisplayCaseBlock;
 import com.tacz.guns.block.GunDisplayCaseSlotHelper;
@@ -89,12 +89,9 @@ public class GunDisplayCaseRenderer extends LegacyBlockEntityRenderer<GunDisplay
         poseStack.pushPose();
         DisplayItemTransforms.apply(poseStack, facing, x, y, ITEM_OFFSET, rotation);
         if (alpha < 1.0F) {
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
             ItemPreviewRenderContext.setAlpha(alpha);
         }
-        DisplayItemRenderContext.render(() -> Minecraft.getInstance().getItemRenderer().renderStatic(
+        DisplayItemRenderContext.render(() -> RenderHelper.renderItemStatic(
                 stack,
                 ItemDisplayContext.FIXED,
                 packedLight,
@@ -106,8 +103,6 @@ public class GunDisplayCaseRenderer extends LegacyBlockEntityRenderer<GunDisplay
         ));
         if (alpha < 1.0F) {
             ItemPreviewRenderContext.setAlpha(1.0F);
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            RenderSystem.disableBlend();
         }
         poseStack.popPose();
     }

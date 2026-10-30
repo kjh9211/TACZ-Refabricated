@@ -98,6 +98,10 @@ MEMBER_RENAMES = [
     (r'"key\.category\.tacz"\)', "TaczKeyCategory.CATEGORY)"),
     (r"\b(mc|minecraft|Minecraft\.getInstance\(\))\.getOverlay\(\)", r"\1.gui.overlay()"),
     (r"\b(mc|minecraft|Minecraft\.getInstance\(\))\.screen\b(?!\s*\()", r"\1.gui.screen()"),
+    # Camera accessors became record-style
+    (r"\b(camera|renderInfo|mainCamera\(\)|getCamera\(\))\.getPosition\(\)", r"\1.position()"),
+    (r"\b(camera|renderInfo|mainCamera\(\)|getCamera\(\))\.get([XY])Rot\(\)", lambda m: f"{m.group(1)}.{m.group(2).lower()}Rot()"),
+    (r"\b(camera|renderInfo|mainCamera\(\)|getCamera\(\))\.getEntity\(\)", r"\1.entity()"),
     (r"\.getAllKeys\(\)", ".keySet()"),  # CompoundTag
     (r"\.registryOrThrow\(", ".lookupOrThrow("),
     (r"\.invulnerableTime = ([^;=]+);", r".setInvulnerableTime(\1);"),

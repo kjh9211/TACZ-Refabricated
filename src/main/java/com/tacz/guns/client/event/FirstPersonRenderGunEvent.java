@@ -1,6 +1,6 @@
 package com.tacz.guns.client.event;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.tacz.guns.client.util.FirstPersonRenderMath;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.tacz.guns.GunMod;
@@ -458,7 +458,7 @@ public class FirstPersonRenderGunEvent {
         // 在主线使用的视图空间计算三轴约束，再转回当前绘制空间写入位置矩阵。
         Vector3f difference = new Vector3f(originTranslation).sub(animatedTranslation);
         Vector3f translationCorrection = FirstPersonConstraintMath.translationCorrection(
-                RenderSystem.getModelViewMatrix(), poseStack.last().pose(), difference, translationICA, weight);
+                FirstPersonRenderMath.HAND_MODEL_VIEW, poseStack.last().pose(), difference, translationICA, weight);
         // 计算约束旋转需要的反向旋转。因需要插值，获取的是欧拉角
         Vector3f inverseRotation = new Vector3f(rotation);
         inverseRotation.mul(rotationICA.x() - 1, rotationICA.y() - 1, rotationICA.z() - 1);

@@ -1,5 +1,6 @@
 package com.tacz.guns.client.renderer.other;
 
+import com.tacz.guns.util.RenderHelper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IGun;
@@ -8,7 +9,6 @@ import com.tacz.guns.config.client.RenderConfig;
 import com.tacz.guns.util.math.MathUtil;
 import net.minecraft.client.Minecraft;
 import cn.sh1rocu.tacz.client.render.MultiBufferSource;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -78,7 +78,6 @@ public class HumanoidOffhandRender {
     }
 
     private static void renderGunItem(LivingEntity entity, PoseStack matrixStack, MultiBufferSource buffer, int packedLight, ItemStack itemStack, LayerGunShow offhandShow) {
-        ItemRenderer renderer = Minecraft.getInstance().getItemRenderer();
         Vector3f pos = offhandShow.getPos();
         Vector3f rotate = offhandShow.getRotate();
         Vector3f scale = offhandShow.getScale();
@@ -87,8 +86,8 @@ public class HumanoidOffhandRender {
         matrixStack.scale(-scale.x(), -scale.y(), scale.z());
         Quaternionf rotation = new Quaternionf();
         MathUtil.toQuaternion((float) Math.toRadians(rotate.x), (float) Math.toRadians(rotate.y), (float) Math.toRadians(rotate.z), rotation);
-        matrixStack.mulPose(rotation);
-        renderer.renderStatic(itemStack, ItemDisplayContext.FIXED, packedLight, OverlayTexture.NO_OVERLAY, matrixStack, buffer, entity.level(), entity.getId());
+        matrixStack.rotate(rotation);
+        RenderHelper.renderItemStatic(itemStack, ItemDisplayContext.FIXED, packedLight, OverlayTexture.NO_OVERLAY, matrixStack, buffer, entity.level(), entity.getId());
         matrixStack.popPose();
     }
 }

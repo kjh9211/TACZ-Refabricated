@@ -206,7 +206,7 @@ public abstract class AnimateGeoItemRenderer<M extends BedrockAnimatedModel, CTX
         }
         Quaternionf quaternion = MathUtil.multiplyQuaternion(model.getCameraAnimationObject().rotationQuaternion, multiplier);
         PoseStack poseStack = event.getPoseStack();
-        poseStack.mulPose(quaternion);
+        poseStack.rotate(quaternion);
     }
 
     /**
@@ -219,8 +219,9 @@ public abstract class AnimateGeoItemRenderer<M extends BedrockAnimatedModel, CTX
     /**
      * 渲染第一人称，暂时只用于玩家，入口参见 {@link com.tacz.guns.client.event.FirstPersonRenderEvent}
      */
-    public void renderFirstPerson(LocalPlayer player, ItemStack stack, ItemDisplayContext ctx, PoseStack poseStack, MultiBufferSource bufferSource,
-                                  int light, float partialTick) {
+    public void renderFirstPerson(LocalPlayer player, ItemStack stack, ItemDisplayContext ctx, PoseStack poseStack,
+                                  cn.sh1rocu.simplebedrockmodel.api.render.MultiBufferSource sbmBufferSource, int light, float partialTick) {
+        MultiBufferSource bufferSource = MultiBufferSource.of(sbmBufferSource);
         M model = getModel(stack);
         if (model != null) {
             poseStack.pushPose();

@@ -99,7 +99,7 @@ public class BedrockPart {
         if (this.xRot != 0.0F) {
             poseStack.rotate(Axis.XP.rotation(this.xRot));
         }
-        poseStack.mulPose(additionalQuaternion);
+        poseStack.rotate(additionalQuaternion);
         poseStack.scale(xScale, yScale, zScale);
     }
 

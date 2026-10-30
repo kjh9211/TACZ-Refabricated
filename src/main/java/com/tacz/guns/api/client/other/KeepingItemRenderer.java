@@ -21,11 +21,21 @@ public interface KeepingItemRenderer {
     ItemStack getCurrentItem();
 
     /**
-     * ItemInHandRenderer 通过 Mixin 的方式实现了此接口。
-     *
-     * @return 返回 ItemInHandRenderer 实例
+     * 26.3 起由本地玩家的 FirstPersonHandsAndItems 通过 Mixin 实现此接口；没有玩家时返回空实现。
      */
     static KeepingItemRenderer getRenderer() {
-        return (KeepingItemRenderer) Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer();
+        var player = Minecraft.getInstance().player;
+        return player == null ? NONE : (KeepingItemRenderer) player.firstPersonHandsAndItems();
     }
+
+    KeepingItemRenderer NONE = new KeepingItemRenderer() {
+        @Override
+        public void keep(ItemStack itemStack, long timeMs) {
+        }
+
+        @Override
+        public ItemStack getCurrentItem() {
+            return ItemStack.EMPTY;
+        }
+    };
 }

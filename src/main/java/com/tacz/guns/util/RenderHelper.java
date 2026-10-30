@@ -1,6 +1,14 @@
 package com.tacz.guns.util;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import org.jspecify.annotations.Nullable;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.player.AbstractClientPlayer;
+import cn.sh1rocu.tacz.client.render.SubmitBufferSource;
 import com.mojang.blaze3d.vertex.*;
 import com.tacz.guns.client.animation.third.AnimationRenderContext;
 import com.tacz.guns.client.animation.third.PlayerModelRenderState;
@@ -10,7 +18,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import cn.sh1rocu.tacz.client.render.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -18,32 +25,9 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
-import org.joml.Matrix4f;
 
 @Environment(EnvType.CLIENT)
 public final class RenderHelper {
-    public static void blit(PoseStack poseStack, float x, float y, float uOffset, float vOffset, float pWidth, float height, float textureWidth, float textureHeight) {
-        blit(poseStack, x, y, pWidth, height, uOffset, vOffset, pWidth, height, textureWidth, textureHeight);
-    }
-
-    private static void blit(PoseStack poseStack, float x, float y, float pWidth, float height, float uOffset, float vOffset, float uWidth, float vHeight, float textureWidth, float textureHeight) {
-        innerBlit(poseStack, x, x + pWidth, y, y + height, 0, uWidth, vHeight, uOffset, vOffset, textureWidth, textureHeight);
-    }
-
-    private static void innerBlit(PoseStack poseStack, float x1, float x2, float y1, float y2, float blitOffset, float uWidth, float vHeight, float uOffset, float vOffset, float textureWidth, float textureHeight) {
-        innerBlit(poseStack.last().pose(), x1, x2, y1, y2, blitOffset, (uOffset + 0.0F) / textureWidth, (uOffset + uWidth) / textureWidth, (vOffset + 0.0F) / textureHeight, (vOffset + vHeight) / textureHeight);
-    }
-
-    private static void innerBlit(Matrix4f matrix, float x1, float x2, float y1, float y2, float blitOffset, float minU, float maxU, float minV, float maxV) {
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        BufferBuilder bufferbuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        bufferbuilder.addVertex(matrix, x1, y2, blitOffset).setUv(minU, maxV);
-        bufferbuilder.addVertex(matrix, x2, y2, blitOffset).setUv(maxU, maxV);
-        bufferbuilder.addVertex(matrix, x2, y1, blitOffset).setUv(maxU, minV);
-        bufferbuilder.addVertex(matrix, x1, y1, blitOffset).setUv(minU, minV);
-        BufferUploader.draw(bufferbuilder.buildOrThrow());
-    }
-
     private static final ThreadLocal<SubmitNodeCollector> CURRENT_COLLECTOR = new ThreadLocal<>();
 
     /**
@@ -54,6 +38,20 @@ public final class RenderHelper {
         SubmitNodeCollector previous = CURRENT_COLLECTOR.get();
         CURRENT_COLLECTOR.set(collector);
         return () -> CURRENT_COLLECTOR.set(previous);
+    }
+
+    /**
+     * 取出缓冲背后的 collector；原版模型（手臂等）只能直接提交到 collector。
+     */
+    public static SubmitNodeCollector collectorOf(MultiBufferSource buffer) {
+        if (buffer instanceof SubmitBufferSource submit) {
+            return submit.collector();
+        }
+        SubmitNodeCollector collector = CURRENT_COLLECTOR.get();
+        if (collector == null) {
+            throw new IllegalStateException("No SubmitNodeCollector registered; wrap the render entry point with RenderHelper.pushCollector");
+        }
+        return collector;
     }
 
     /** Prefer passing the caller's buffer; old overloads must respect an active shader hand pass. */
@@ -78,7 +76,10 @@ public final class RenderHelper {
     public static void renderFirstPersonArm(LocalPlayer player, HumanoidArm hand, PoseStack matrixStack, int combinedLight, MultiBufferSource buffer) {
         Minecraft mc = Minecraft.getInstance();
         EntityRenderDispatcher renderManager = mc.getEntityRenderDispatcher();
-        AvatarRenderer renderer = (AvatarRenderer) renderManager.getRenderer(player);
+        @SuppressWarnings("unchecked")
+        AvatarRenderer<AbstractClientPlayer> renderer = (AvatarRenderer<AbstractClientPlayer>) renderManager.getRenderer(player);
+        SubmitNodeCollector collector = collectorOf(buffer);
+        Identifier skinTexture = player.getSkin().body().texturePath();
 
         boolean accelerated = ARCompat.shouldAccelerate();
         if (accelerated) {
@@ -89,9 +90,9 @@ public final class RenderHelper {
              var scope = AnimationRenderContext.hand(player)) {
             state.prepareArm(hand, !player.isSpectator());
             if (hand == HumanoidArm.RIGHT) {
-                renderer.renderRightHand(matrixStack, buffer, combinedLight, player);
+                renderer.renderRightHand(matrixStack, collector, combinedLight, skinTexture, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
             } else {
-                renderer.renderLeftHand(matrixStack, buffer, combinedLight, player);
+                renderer.renderLeftHand(matrixStack, collector, combinedLight, skinTexture, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
             }
         } finally {
             if (accelerated) {
@@ -115,5 +116,49 @@ public final class RenderHelper {
     public interface SubmitScope extends AutoCloseable {
         @Override
         void close();
+    }
+
+    /**
+     * 替代 26.3 移除的 LevelRenderer#renderLineBox：用 LINES 格式画出 AABB 的 12 条棱。
+     */
+    public static void renderLineBox(PoseStack.Pose pose, VertexConsumer buffer, AABB box, float red, float green, float blue, float alpha) {
+        float x0 = (float) box.minX, y0 = (float) box.minY, z0 = (float) box.minZ;
+        float x1 = (float) box.maxX, y1 = (float) box.maxY, z1 = (float) box.maxZ;
+        line(pose, buffer, x0, y0, z0, x1, y0, z0, red, green, blue, alpha);
+        line(pose, buffer, x0, y1, z0, x1, y1, z0, red, green, blue, alpha);
+        line(pose, buffer, x0, y0, z1, x1, y0, z1, red, green, blue, alpha);
+        line(pose, buffer, x0, y1, z1, x1, y1, z1, red, green, blue, alpha);
+        line(pose, buffer, x0, y0, z0, x0, y1, z0, red, green, blue, alpha);
+        line(pose, buffer, x1, y0, z0, x1, y1, z0, red, green, blue, alpha);
+        line(pose, buffer, x0, y0, z1, x0, y1, z1, red, green, blue, alpha);
+        line(pose, buffer, x1, y0, z1, x1, y1, z1, red, green, blue, alpha);
+        line(pose, buffer, x0, y0, z0, x0, y0, z1, red, green, blue, alpha);
+        line(pose, buffer, x1, y0, z0, x1, y0, z1, red, green, blue, alpha);
+        line(pose, buffer, x0, y1, z0, x0, y1, z1, red, green, blue, alpha);
+        line(pose, buffer, x1, y1, z0, x1, y1, z1, red, green, blue, alpha);
+    }
+
+    private static void line(PoseStack.Pose pose, VertexConsumer buffer, float xa, float ya, float za, float xb, float yb, float zb,
+                             float red, float green, float blue, float alpha) {
+        float nx = xb - xa, ny = yb - ya, nz = zb - za;
+        float length = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        nx /= length;
+        ny /= length;
+        nz /= length;
+        buffer.addVertex(pose, xa, ya, za).setColor(red, green, blue, alpha).setNormal(pose, nx, ny, nz).setLineWidth(2.0F);
+        buffer.addVertex(pose, xb, yb, zb).setColor(red, green, blue, alpha).setNormal(pose, nx, ny, nz).setLineWidth(2.0F);
+    }
+
+    /**
+     * 替代 26.3 移除的 ItemRenderer#renderStatic：解析物品模型后提交到缓冲背后的 collector。
+     */
+    public static void renderItemStatic(ItemStack stack, ItemDisplayContext context, int light, int overlay, PoseStack poseStack,
+                                        MultiBufferSource buffer, @Nullable Level level, int seed) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        ItemStackRenderState state = new ItemStackRenderState();
+        Minecraft.getInstance().getItemModelResolver().updateForTopItem(state, stack, context, level, null, seed);
+        state.submit(poseStack, collectorOf(buffer), light, overlay, 0);
     }
 }

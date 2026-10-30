@@ -17,7 +17,7 @@ import java.util.Map;
  * 调用方写入的顶点已经过自身 PoseStack 变换，所以以单位矩阵提交、原样回放。
  */
 @Environment(EnvType.CLIENT)
-final class SubmitBufferSource implements MultiBufferSource {
+public final class SubmitBufferSource implements MultiBufferSource {
     private static final PoseStack IDENTITY = new PoseStack();
 
     private final SubmitNodeCollector collector;
@@ -25,6 +25,10 @@ final class SubmitBufferSource implements MultiBufferSource {
 
     SubmitBufferSource(SubmitNodeCollector collector) {
         this.collector = collector;
+    }
+
+    public SubmitNodeCollector collector() {
+        return collector;
     }
 
     @Override
