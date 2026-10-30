@@ -1,4 +1,4 @@
-accessWidener v2 named
+classTweaker v1 official
 
 accessible method net/minecraft/client/multiplayer/MultiPlayerGameMode ensureHasSentCarriedItem ()V # ensureHasSentCarriedItem
 
@@ -17,3 +17,7 @@ accessible method net/minecraft/client/renderer/block/model/ItemTransform$Deseri
 
 accessible method net/minecraft/server/packs/FilePackResources <init> (Lnet/minecraft/server/packs/PackLocationInfo;Lnet/minecraft/server/packs/FilePackResources$SharedZipFileAccess;Ljava/lang/String;)V
 accessible method net/minecraft/server/packs/FilePackResources$SharedZipFileAccess <init> (Ljava/io/File;)V
+
+# 原 fabric.mod.json 中的 loom:injected_interfaces
+inject-interface net/minecraft/client/renderer/RenderTarget cn/sh1rocu/tacz/api/mixin/RenderTargetStencil
+inject-interface net/minecraft/world/entity/LivingEntity cn/sh1rocu/tacz/api/mixin/ItemHandlerCapability

@@ -35,14 +35,6 @@
     ]
   },
   "custom": {
-    "loom:injected_interfaces": {
-      "net/minecraft/class_276": [
-        "cn/sh1rocu/tacz/api/mixin/RenderTargetStencil"
-      ],
-      "net/minecraft/class_1309": [
-        "cn/sh1rocu/tacz/api/mixin/ItemHandlerCapability"
-      ]
-    },
     "cardinal-components": [
       "tacz:synced_entity_data"
     ]
@@ -50,16 +42,14 @@
   "mixins": [
     "tacz.mixins.json",
     "tacz.fabric.mixins.json",
-    "tacz.iris.mixins.json",
-    "tacz.compat.acceleratedrendering.mixins.json"
+    "tacz.iris.mixins.json"
   ],
-  "accessWidener": "tacz.accesswidener",
+  "accessWidener": "tacz.classtweaker",
   "depends": {
     "fabricloader": ">=${loader_version}",
-    "fabric": "*",
-    "minecraft": [
-      "1.21.1"
-    ],
+    "fabric-api": "*",
+    "minecraft": "~26.3",
+    "java": ">=25",
     "forgeconfigapiport": "*"
   }
 }

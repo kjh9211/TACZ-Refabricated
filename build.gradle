@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.11-SNAPSHOT'
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
 }
 
@@ -17,10 +17,7 @@ fabricApi {
 }
 
 loom {
-    accessWidenerPath = file("src/main/resources/tacz.accesswidener")
-    mixin {
-        defaultRefmapName = "tacz.refmap.json"
-    }
+    accessWidenerPath = file("src/main/resources/tacz.classtweaker")
     runs {
         datagen {
             property "fabric-api.datagen.modid", "tacz"
@@ -120,19 +117,15 @@ repositories {
 dependencies {
     // To change the versions see the gradle.properties file
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    // mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-    mappings loom.layered() {
-        officialMojangMappings()
-        parchment("org.parchmentmc.data:parchment-${project.parchment_minecraft_version}:${project.parchment_mappings_version}@zip")
-    }
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    modCompileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
     annotationProcessor 'com.google.code.findbugs:jsr305:3.0.2'
 
-    modImplementation(include("libs:simplebedrockmodel-fabric:2.6.1.2+mc1.21.1"))
+    // TODO(26.3): SBM 尚无 26.3 版本，需要单独移植后替换此 1.21.1 jar（intermediary 映射，无法在 26.3 运行）
+    compileOnly "libs:simplebedrockmodel-fabric:2.6.1.2+mc1.21.1"
     implementation("com.maydaymemory:mae:1.1.4") {
         exclude group: 'com.google.code.findbugs', module: 'jsr305'
         exclude group: 'it.unimi.dsi', module: 'fastutil'
@@ -154,83 +147,59 @@ dependencies {
     }
 
     // compile against the JEI API but do not include it at runtime
-    modCompileOnly("mezz.jei:jei-1.21.1-common-api:${jei_version}")
-    modCompileOnly("mezz.jei:jei-1.21.1-fabric-api:${jei_version}")
+    compileOnly("mezz.jei:jei-26.3-common-api:${jei_version}")
+    compileOnly("mezz.jei:jei-26.3-fabric-api:${jei_version}")
     // at runtime, use the full JEI jar for Fabric
-    modRuntimeOnly("mezz.jei:jei-1.21.1-fabric:${jei_version}")
+    runtimeOnly("mezz.jei:jei-26.3-fabric:${jei_version}")
 
+    // TODO(26.3): 以下开发/兼容依赖暂无 26.3 版本
     // 假人，测试近战伤害
-    modRuntimeOnly "curse.maven:selene-499980:6914081"
-    modRuntimeOnly "curse.maven:mmmmmmmmmmmm-225738:6826532"
+    // runtimeOnly "curse.maven:selene-499980:6914081"
+    // runtimeOnly "curse.maven:mmmmmmmmmmmm-225738:6826532"
     // 手柄按键支持
-    modCompileOnly "curse.maven:framework-549225:6531437"
-    modCompileOnly("curse.maven:controllable-317269:6850103")
+    // compileOnly "curse.maven:framework-549225:6531437"
+    // compileOnly("curse.maven:controllable-317269:6850103")
 
     // 越肩视角，用来兼容第三人称准星
-    modImplementation "curse.maven:shoulder-surfing-reloaded-243190:6784174"
+    implementation "maven.modrinth:shoulder-surfing-reloaded:sEg9bfXx"
 
-    modImplementation "me.shedaniel.cloth:cloth-config-fabric:${cloth_config_fabric}"
+    implementation "me.shedaniel.cloth:cloth-config-fabric:${cloth_config_fabric}"
 
-    // emb暂无fabric1.21
-    // modCompileOnly "curse.maven:embeddium-908741:${embeddedt_id}"
     // 使用sodium
-    modCompileOnly "maven.modrinth:sodium:mc1.21.1-0.6.5-fabric"
+    compileOnly "maven.modrinth:sodium:mc26.3-0.9.3-beta.1-fabric"
 
     // Iris
-    modCompileOnly 'maven.modrinth:iris:1.8.1+1.21.1-fabric'
+    compileOnly "maven.modrinth:iris:1.11.7+26.3-fabric"
 
-    modCompileOnly "curse.maven:carry-on-274259:${carry_on_id}"
+    compileOnly "maven.modrinth:carry-on:6kJQXHUF"
 
-    modImplementation "dev.kosmx.player-anim:player-animation-lib-fabric:${player_animation_lib}"
-
-    // kjs暂无Fabric1.21
-    // kubejs开发环境引入
-    // modCompileOnly "dev.latvian.mods:kubejs-fabric:${kubejs_version}"
-    // modCompileOnly "dev.latvian.mods:rhino-fabric:${rhino_version}"
+    // TODO(26.3): KosmX player-animation-lib 停更于 1.21.4，需迁移到 Player Animation Library (maven.modrinth:player-animation-library)
+    // implementation "dev.kosmx.player-anim:player-animation-lib-fabric:${player_animation_lib}"
 
     // For REI
-    modCompileOnly "dev.architectury:architectury-fabric:${architectury_version}"
+    compileOnly "dev.architectury:architectury-fabric:${architectury_version}"
 
     // CCA
-    modImplementation(include("org.ladysnake.cardinal-components-api:cardinal-components-base:6.1.2"))
-    modImplementation(include("org.ladysnake.cardinal-components-api:cardinal-components-entity:6.1.2"))
-
-    // MKB
-    // 1.21存在不能单独设置alt, ctrl, shift的bug，暂时弃用
-    // modImplementation(include("curse.maven:modern-keybinding-fabric-695433:6016136"))
-    // dev环境使用全键无冲
-    modImplementation "curse.maven:nonconflictkeys-fabric-865546:4572953"
-
+    implementation(include("org.ladysnake.cardinal-components-api:cardinal-components-base:${cca_version}"))
+    implementation(include("org.ladysnake.cardinal-components-api:cardinal-components-entity:${cca_version}"))
 
     // Forge Config API Port
-    modApi "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:21.1.4"
+    api "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forge_config_api_port_version}"
 
     // ModMenu
-    modImplementation("com.terraformersmc:modmenu:11.0.3")
+    implementation("com.terraformersmc:modmenu:${modmenu_version}")
 
     // Zoomify
-    modCompileOnly "maven.modrinth:zoomify:2.14.4+1.21.1"
+    compileOnly "maven.modrinth:zoomify:RUBpNu00"
 
-    modCompileOnly "maven.modrinth:immediatelyfast:1.6.6+1.21.1-fabric"
-
-    modRuntimeOnly "maven.modrinth:tweakeroo:0.21.59"
-    modRuntimeOnly "maven.modrinth:malilib:0.21.9"
+    compileOnly "maven.modrinth:immediatelyfast:3MP9UR23"
 
     // REI
-    // modRuntimeOnly "me.shedaniel:RoughlyEnoughItems-fabric:$rei_version"
-    modCompileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:$rei_version"
-    modCompileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:$rei_version"
+    compileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:$rei_version"
+    compileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:$rei_version"
 
-    modRuntimeOnly "maven.modrinth:flashback:pOGQFvgK"
-    runtimeOnly("com.moulberry:mixinconstraints:1.0.8")
-    modRuntimeOnly("com.moulberry:lattice:1.2.18") {
-        attributes {
-            attribute(Attribute.of("earth.terrarium.cloche.modLoader", String), "fabric")
-        }
-    }
-
-    // 加速渲染
-    modImplementation "maven.modrinth:accrelatedrendering-refabricated:pgm8CkON"
+    // TODO(26.3): 加速渲染暂无 26.3 版本，兼容代码与 mixin 暂时停用
+    // implementation "maven.modrinth:accrelatedrendering-refabricated:pgm8CkON"
 }
 
 processResources {
@@ -246,25 +215,22 @@ processResources {
     }
 }
 
-def targetJavaVersion = 21
+def targetJavaVersion = 25
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
-    if (targetJavaVersion >= 10 || JavaVersion.current().isJava10Compatible()) {
-        it.options.release.set(targetJavaVersion)
-    }
+    it.options.release.set(targetJavaVersion)
+    // 移植期间输出全部编译错误
+    it.options.compilerArgs += ['-Xmaxerrs', '100000']
 }
 
 java {
-    def javaVersion = JavaVersion.toVersion(targetJavaVersion)
-    if (JavaVersion.current() < javaVersion) {
-        toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
-    }
+    toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
     withSourcesJar()
 }
 
 jar {
     from("LICENSE") {
-        rename { "${it}_${project.archivesBaseName}" }
+        rename { "${it}_${project.base.archivesName.get()}" }
     }
 }
 
