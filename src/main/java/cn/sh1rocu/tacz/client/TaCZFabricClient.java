@@ -33,6 +33,7 @@ import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -140,7 +141,7 @@ public class TaCZFabricClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.addPhaseOrdering(LOW, LOWEST);
         ClientPlayConnectionEvents.DISCONNECT.register(LOWEST, ClientGunTimeResetEvent::onLoggingOut);
 
-        WorldRenderEvents.AFTER_TRANSLUCENT.register(ScopeThermalRenderer::onWorldStage);
+        LevelRenderEvents.END_MAIN.register(ScopeThermalRenderer::onLevelEnd);
 
         InputEvent.Key.EVENT.register(GunDisplayCaseClientInteractionEvent::onUseKey);
         InputEvent.MouseButton.Post.EVENT.register(GunDisplayCaseClientInteractionEvent::onUseMouse);

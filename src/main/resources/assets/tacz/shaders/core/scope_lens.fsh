@@ -1,27 +1,51 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
+layout(std140) uniform ScopeLens {
+    mat4 InvProjMat;
+    vec4 EyeBox;
+    vec4 ContourRect;
+    vec4 LensTint;
+    vec2 ScreenSize;
+    vec2 LensCenter;
+    vec2 LensRadius;
+    vec2 ContourSize;
+    float Distortion;
+    float Aberration;
+    float EdgeWidth;
+    float VignetteStrength;
+    float VignetteWidth;
+    float VisionGain;
+    float VisionNoise;
+    float SensorTime;
+    int OcularId;
+    int ContourReady;
+    int VisionMode;
+    int ThermalReady;
+};
+
+// Scene without hands, thermal heat mask, ocular distance map, ocular IDs
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 uniform sampler2D Sampler2;
-uniform vec2 ScreenSize;
-uniform vec2 LensCenter;
-uniform vec2 LensRadius;
-uniform int ContourReady;
-uniform vec4 ContourRect;
-uniform vec2 ContourSize;
-uniform float Distortion;
-uniform float Aberration;
-uniform float EdgeWidth;
-uniform float VignetteStrength;
-uniform float VignetteWidth;
-uniform vec3 LensTint;
-uniform int VisionMode;
-uniform int ThermalReady;
-uniform float VisionGain;
-uniform float VisionNoise;
-uniform float SensorTime;
+uniform sampler2D MaskSampler;
 
-out vec4 fragColor;
+layout(location = 0) in vec2 texCoord;
+
+layout(location = 0) out vec4 fragColor;
+
+bool insideEyeBox(vec2 uv) {
+    vec4 point = InvProjMat * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
+    if (abs(point.w) < 1e-6) {
+        point = InvProjMat * vec4(uv * 2.0 - 1.0, 0.5, 1.0);
+    }
+    vec3 view = point.xyz / point.w;
+    if (view.z >= 0.0) {
+        return false;
+    }
+    vec2 onPlane = view.xy * (-90.0 / view.z);
+    return length(onPlane - EyeBox.xy) <= EyeBox.z;
+}
 
 vec2 clampUv(vec2 uv) {
     vec2 halfTexel = 0.5 / ScreenSize;
@@ -33,7 +57,7 @@ float luminance(vec3 color) {
 }
 
 float grain() {
-    vec2 pixel = floor(gl_FragCoord.xy);
+    vec2 pixel = floor(texCoord * ScreenSize);
     float frame = floor(SensorTime * 30.0);
     return fract(sin(dot(pixel, vec2(12.9898, 78.233)) + frame * 37.719) * 43758.5453) - 0.5;
 }
@@ -51,24 +75,28 @@ vec3 ironbow(float heat) {
 
 float distanceToEdge(vec2 uv) {
     if (ContourReady == 0) {
-        // Shader/resource failures retain the previous elliptical approximation.
+        // Without a distance map, keep the previous elliptical approximation.
         return 1.0 - clamp(length((uv - LensCenter) / max(LensRadius, vec2(0.00001))), 0.0, 1.0);
     }
+    vec2 pixel = uv * ScreenSize;
     vec2 cellSize = ContourRect.zw / ContourSize;
-    ivec2 cell = ivec2(clamp(floor((gl_FragCoord.xy - ContourRect.xy) / cellSize),
-            vec2(0.0), ContourSize - 1.0));
+    ivec2 cell = ivec2(clamp(floor((pixel - ContourRect.xy) / cellSize), vec2(0.0), ContourSize - 1.0));
     vec4 bytes = floor(texelFetch(Sampler2, cell, 0) * 255.0 + 0.5);
     vec2 seed = vec2(bytes.r * 256.0 + bytes.g, bytes.b * 256.0 + bytes.a) - 1.0;
     // No exterior in the visible image means no visible lens boundary (e.g. a lens filling the screen).
     if (seed.x < 0.0) return 1e6;
     vec2 exterior = ContourRect.xy + (seed + 0.5) * cellSize;
-    float pixels = max(length(gl_FragCoord.xy - exterior) - 0.5 * min(cellSize.x, cellSize.y), 0.0);
+    float pixels = max(length(pixel - exterior) - 0.5 * min(cellSize.x, cellSize.y), 0.0);
     // Relative to the short half-size, so the transition scales with the lens instead of resolution.
     return pixels / max(min(LensRadius.x * ScreenSize.x, LensRadius.y * ScreenSize.y), 1.0);
 }
 
 void main() {
-    vec2 uv = gl_FragCoord.xy / ScreenSize;
+    vec2 uv = texCoord;
+    int ocular = int(texture(MaskSampler, uv).r * 255.0 + 0.5);
+    if (ocular != OcularId || !insideEyeBox(uv)) {
+        discard;
+    }
     vec2 relative = uv - LensCenter;
 
     float ramp = 0.0;
@@ -95,7 +123,7 @@ void main() {
         texture(Sampler0, clampUv(sampleUv)).g,
         texture(Sampler0, clampUv(sampleUv + split)).b
     );
-    vec3 color = scene * LensTint;
+    vec3 color = scene * LensTint.rgb;
     if (VisionMode == 1 || VisionMode == 2) {
         float signal = 1.0 - exp(-pow(max(luminance(scene), 0.0), 0.65) * VisionGain);
         signal = clamp(signal + grain() * VisionNoise, 0.0, 1.0);

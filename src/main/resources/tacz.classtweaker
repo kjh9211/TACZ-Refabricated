@@ -17,5 +17,7 @@ accessible method net/minecraft/server/packs/FilePackResources <init> (Lnet/mine
 accessible method net/minecraft/server/packs/FilePackResources$SharedZipFileAccess <init> (Ljava/io/File;)V
 
 # 原 fabric.mod.json 中的 loom:injected_interfaces
-inject-interface com/mojang/blaze3d/pipeline/RenderTarget cn/sh1rocu/tacz/api/mixin/RenderTargetStencil
 inject-interface net/minecraft/world/entity/LivingEntity cn/sh1rocu/tacz/api/mixin/ItemHandlerCapability
+
+# 瞄具眼框/镜片需要手部投影矩阵
+accessible field net/minecraft/client/renderer/GameRenderer hudProjection Lnet/minecraft/client/renderer/Projection;

@@ -10,7 +10,7 @@ import com.tacz.guns.client.model.functional.MuzzleFlashRender;
 import com.tacz.guns.client.particle.MuzzleParticleManager;
 import com.tacz.guns.client.particle.ThirdPersonMuzzleParticleManager;
 import com.tacz.guns.client.renderer.other.GunHurtBobTweak;
-import com.tacz.guns.client.renderer.scope.ScopeLensRenderer;
+import com.tacz.guns.client.renderer.scope.ScopeRenderer;
 import com.tacz.guns.client.resource.pojo.display.gun.RangefinderManager;
 import com.tacz.guns.util.time.GunTime;
 import net.fabricmc.api.EnvType;
@@ -28,7 +28,7 @@ public final class ClientGunTimeResetEvent {
     }
 
     public static void onLoggingOut(ClientPacketListener handler, Minecraft client) {
-        ScopeLensRenderer.close();
+        ScopeRenderer.close();
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
             LocalPlayerDataHolder dataHolder = IClientPlayerGunOperator.fromLocalPlayer(player).getDataHolder();

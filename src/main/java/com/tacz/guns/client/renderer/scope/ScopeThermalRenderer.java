@@ -1,9 +1,15 @@
 package com.tacz.guns.client.renderer.scope;
 
-import com.mojang.blaze3d.pipeline.TextureTarget;
+import cn.sh1rocu.tacz.client.render.RecordingVertexConsumer;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
-import com.tacz.guns.GunMod;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator;
 import com.tacz.guns.api.item.IAttachment;
@@ -15,79 +21,63 @@ import com.tacz.guns.config.client.RenderConfig;
 import com.tacz.guns.util.ThermalImagingHelper;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
-import cn.sh1rocu.tacz.client.render.MultiBufferSource;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.texture.UvMapping;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
 import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GL32;
-import org.lwjgl.system.MemoryStack;
+import org.joml.Vector4f;
+import org.jspecify.annotations.Nullable;
 
-import java.io.IOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalDouble;
 
 /**
- * Records the existing entity draws; never renders or animates an entity a second time.
+ * 热成像目标掩码：在实体提交时顺带记录热源实体的几何（不额外动画或渲染实体），
+ * 主场景渲染结束时以场景深度绘制为白色剪影，供热成像镜片使用。
  */
 @Environment(EnvType.CLIENT)
-public class ScopeThermalRenderer {
-    // One pixel of depth slope covers subpixel TAA jitter; units cover depth rounding.
-    static final float DEPTH_BIAS_FACTOR = -1.0f;
-    static final float DEPTH_BIAS_UNITS = -2.0f;
-    private static final Map<RenderType, ByteBufferBuilder> BUILDERS = new LinkedHashMap<>();
-    private static final Map<RenderType, BufferBuilder> ACTIVE = new LinkedHashMap<>();
-    private static TextureTarget target;
-    private static ShaderInstance shader;
-    private static Matrix4f projection;
-    private static Matrix4f modelView;
-    private static boolean collecting;
+public final class ScopeThermalRenderer {
+    public static final RenderStateDataKey<Boolean> HEAT_SOURCE = RenderStateDataKey.create(() -> "tacz:heat_source");
+    private static final ScopeGpu.ScreenTexture TARGET = new ScopeGpu.ScreenTexture("thermal", GpuFormat.RGBA8_UNORM);
+    private static final Map<RenderType, RecordingVertexConsumer> CAPTURED = new LinkedHashMap<>();
+    private static final Vector4f WHITE = new Vector4f(1, 1, 1, 1);
+    private static @Nullable Matrix4f modelView;
+    private static int capturing;
     private static boolean ready;
-    private static Boolean thermalScope;
+    private static @Nullable Boolean thermalScope;
 
     private ScopeThermalRenderer() {
     }
 
-    public static void registerShader() {
-        shader = null;
-        CoreShaderRegistrationCallback.EVENT.register(ctx -> {
-            try {
-                ctx.register(
-                        Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "scope_thermal_mask"),
-                        DefaultVertexFormat.POSITION_TEX_COLOR,
-                        instance -> shader = instance
-                );
-            } catch (IOException exception) {
-                GunMod.LOGGER.error("Could not load scope thermal mask shader; thermal scopes will use the normal lens", exception);
-            }
-        });
-    }
-
     public static void beginFrame() {
-        discardActive();
-        projection = null;
+        CAPTURED.clear();
         modelView = null;
-        collecting = true;
+        capturing = 0;
         ready = false;
         thermalScope = null;
     }
 
     public static boolean enabled() {
         Minecraft mc = Minecraft.getInstance();
-        if (shader == null || !RenderConfig.EXPERIMENTAL_SCOPE_LENS.get() || !RenderConfig.SCOPE_THERMAL_ENABLE.get()
+        if (!RenderConfig.EXPERIMENTAL_SCOPE_LENS.get() || !RenderConfig.SCOPE_THERMAL_ENABLE.get()
                 || mc.level == null || mc.player == null || mc.getCameraEntity() != mc.player
-                || !mc.options.getCameraType().isFirstPerson() || mc.options.hideGui
-                || IClientPlayerGunOperator.fromLocalPlayer(mc.player).getClientAimingProgress(mc.getTimer().getGameTimeDeltaPartialTick(true)) <= 0.001f
+                || !mc.options.getCameraType().isFirstPerson() || mc.gameRenderer.gameRenderState().guiRenderState.isHudHidden
+                || IClientPlayerGunOperator.fromLocalPlayer(mc.player)
+                .getClientAimingProgress(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true)) <= 0.001f
                 || IrisCompat.isRenderShadow()) return false;
-        // Resolve attachment NBT and variants once per frame, rather than once per entity draw.
+        // 每帧只解析一次配件，而不是每个实体一次
         if (thermalScope == null) thermalScope = hasThermalScope(mc.player.getMainHandItem());
         return thermalScope;
     }
@@ -102,7 +92,7 @@ public class ScopeThermalRenderer {
         var index = TimelessAPI.getClientAttachmentIndex(attachment.getAttachmentId(scope)).orElse(null);
         if (index == null) return false;
         var variant = TimelessAPI.getClientAttachmentVariantIndex(scope).orElse(null);
-        // Match AttachmentRender's replacement/overlay selection, including unavailable model fallback.
+        // 与 AttachmentRender 的替换/叠加选择一致，包括模型不可用时的回退
         if (variant != null && variant.getAttachmentModel() != null && variant.getModelTexture() != null) {
             boolean variantThermal = variant.isScope() && variant.getScopeLens().getVisionMode().isThermal();
             if (variant.isReplaceMode()) return variantThermal;
@@ -111,191 +101,100 @@ public class ScopeThermalRenderer {
         return index.isScope() && index.getScopeLens().getVisionMode().isThermal();
     }
 
-    public static MultiBufferSource wrap(MultiBufferSource source, Entity entity) {
-        // Nested entity renders evaluate their own tags instead of inheriting the parent's heat mask.
-        // Unwrap only our source; other mods' buffer wrappers remain in the chain.
-        while (source instanceof ThermalBuffers thermal) source = thermal.source();
-        if (!collecting || !enabled() || !entity.isAlive()
-                || entity.isInvisible() || entity.isSpectator() || entity == Minecraft.getInstance().getCameraEntity()
-                || !ThermalImagingHelper.isHeatSource(entity)) return source;
-        return new ThermalBuffers(source);
-    }
-
-    public static void onWorldStage(WorldRenderContext context) {
-        if (/*event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES ||*/ IrisCompat.isRenderShadow()) return;
-        collecting = false;
-        if (!enabled()) return;
-        var main = Minecraft.getInstance().getMainRenderTarget();
-        try (MemoryStack stack = MemoryStack.stackPush(); var state = new ScopeLensRenderer.RenderState(stack)) {
-            // Unsupported render scales/targets fall back to the optical lens for this frame.
-            if (state.drawFbo == 0 || state.viewport.get(0) != 0 || state.viewport.get(1) != 0
-                    || state.viewport.get(2) != main.width || state.viewport.get(3) != main.height) return;
-            int depthType = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER,
-                    GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
-            if (depthType != GL11.GL_TEXTURE && depthType != GL30.GL_RENDERBUFFER) return;
-            int depthObject = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER,
-                    GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
-            int depthLevel = depthType == GL11.GL_TEXTURE
-                    ? GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER,
-                    GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL) : 0;
-            RenderSystem.disableScissor();
-            GL11.glDisable(GL11.GL_STENCIL_TEST);
-            RenderSystem.colorMask(true, true, true, true);
-            RenderSystem.depthMask(false);
-            if (target == null) {
-                // Own only the mask colour. Borrow the live scene depth with all depth writes disabled.
-                target = new TextureTarget(main.width, main.height, false, Minecraft.ON_OSX);
-                target.setClearColor(0, 0, 0, 0);
-                target.setFilterMode(GL11.GL_LINEAR);
-            } else if (target.width != main.width || target.height != main.height) {
-                target.resize(main.width, main.height, Minecraft.ON_OSX);
-                target.setFilterMode(GL11.GL_LINEAR);
-            }
-            target.clear(Minecraft.ON_OSX);
-            var view = RenderSystem.getModelViewStack();
-            view.pushMatrix();
-            target.bindWrite(true);
-            try {
-                attachSceneDepth(depthType, depthObject, depthLevel);
-                // Includes mismatched sample counts/layered attachments: use the optical fallback.
-                if (GL30.glCheckFramebufferStatus(GL30.GL_DRAW_FRAMEBUFFER) != GL30.GL_FRAMEBUFFER_COMPLETE) return;
-                if (projection != null) {
-                    RenderSystem.setProjectionMatrix(projection, VertexSorting.DISTANCE_TO_ORIGIN);
-                    view.identity();
-                    view.mul(modelView);
-                    RenderSystem.applyModelViewMatrix();
-                }
-                var batches = ACTIVE.entrySet().iterator();
-                while (batches.hasNext()) {
-                    var entry = batches.next();
-                    RenderType type = entry.getKey();
-                    MeshData vertices = entry.getValue().build();
-                    batches.remove();
-                    if (vertices == null) continue;
-                    try {
-                        type.setupRenderState();
-                        target.bindWrite(true);
-                        RenderSystem.setShader(() -> shader);
-                        RenderSystem.enableDepthTest();
-                        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-                        RenderSystem.depthMask(false);
-                        // Bias only mask depth: keep cutout silhouettes and scene occlusion intact.
-                        // Apply after the material state, which may set its own polygon offset.
-                        RenderSystem.enablePolygonOffset();
-                        RenderSystem.polygonOffset(DEPTH_BIAS_FACTOR, DEPTH_BIAS_UNITS);
-                        RenderSystem.disableBlend();
-                        RenderSystem.colorMask(true, true, true, true);
-                        MeshData submitted = vertices;
-                        vertices = null;
-                        BufferUploader.drawWithShader(submitted);
-                    } finally {
-                        if (vertices != null) vertices.close();
-                        type.clearRenderState();
-                    }
-                }
-                ready = true;
-            } finally {
-                target.bindWrite(false);
-                attachSceneDepth(depthType, 0, 0);
-                discardActive();
-                view.popMatrix();
-                RenderSystem.applyModelViewMatrix();
-            }
-        }
-    }
-
-    public static void attachSceneDepth(int type, int object, int level) {
-        if (type == GL11.GL_TEXTURE) {
-            GL32.glFramebufferTexture(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, object, level);
-        } else {
-            GL30.glFramebufferRenderbuffer(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_RENDERBUFFER, object);
-        }
-    }
-
-    public static boolean isReady(int width, int height) {
-        return ready && target != null && target.width == width && target.height == height;
-    }
-
-    public static int textureOr(int fallback, int width, int height) {
-        return isReady(width, height) ? target.getColorTextureId() : fallback;
-    }
-
-    public static void close() {
-        beginFrame();
-        if (target != null) {
-            target.destroyBuffers();
-            target = null;
-        }
-        BUILDERS.values().forEach(ByteBufferBuilder::close);
-        BUILDERS.clear();
-    }
-
-    private static void discardActive() {
-        for (BufferBuilder builder : ACTIVE.values()) {
-            MeshData vertices = builder.build();
-            if (vertices != null) vertices.close();
-        }
-        ACTIVE.clear();
-    }
-
-    public record ThermalBuffers(MultiBufferSource source) implements MultiBufferSource {
-        @Override
-        public VertexConsumer getBuffer(RenderType type) {
-            VertexConsumer original = source.getBuffer(type);
-            if ((!type.isOutline() && type.outline().isEmpty()) || !collecting) return original;
-            if (projection == null) {
-                projection = new Matrix4f(RenderSystem.getProjectionMatrix());
-                modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
-            }
-            // Keep the material state too: armor's view offset must match the scene depth.
-            BufferBuilder builder = ACTIVE.computeIfAbsent(type, key -> new BufferBuilder(
-                    BUILDERS.computeIfAbsent(key, unused -> new ByteBufferBuilder(4096)),
-                    key.mode(), DefaultVertexFormat.POSITION_TEX_COLOR));
-            return VertexMultiConsumer.create(original, new MaskVertices(builder));
-        }
+    /**
+     * 提取实体渲染状态时标记热源，供提交阶段判断。
+     */
+    public static void markHeatSource(Entity entity, EntityRenderState state) {
+        boolean heat = entity.isAlive() && !entity.isInvisible() && !entity.isSpectator()
+                && entity != Minecraft.getInstance().getCameraEntity() && ThermalImagingHelper.isHeatSource(entity);
+        state.setData(HEAT_SOURCE, heat);
     }
 
     /**
-     * Equivalent to vanilla's outline generator: keep texture cutouts, ignore lighting and hurt tint.
+     * 包住单个实体的提交；嵌套实体（乘客等）按自身标记判断，不继承外层。
      */
-    public static final class MaskVertices implements VertexConsumer {
-        private final VertexConsumer output;
-
-        MaskVertices(VertexConsumer output) {
-            this.output = output;
+    public static boolean beginEntity(EntityRenderState state) {
+        boolean heat = Boolean.TRUE.equals(state.getData(HEAT_SOURCE)) && enabled();
+        if (heat) {
+            if (modelView == null) modelView = RenderSystem.getModelViewMatrixCopy();
+            capturing++;
         }
+        return heat;
+    }
 
-        @Override
-        public VertexConsumer addVertex(float x, float y, float z) {
-            output.addVertex(x, y, z).setColor(255, 255, 255, 255);
-            return this;
+    public static void endEntity(boolean began) {
+        if (began) capturing--;
+    }
+
+    /**
+     * 与 ModelFeatureRenderer 渲染单个模型提交的方式相同（含 UV 映射），只是写入掩码记录。
+     */
+    public static <S> void captureModel(Model<? super S> model, S state, PoseStack poseStack, RenderType renderType,
+                                        int lightCoords, int overlayCoords, int tintedColor, @Nullable UvMapping uvMapping) {
+        VertexConsumer buffer = buffer(renderType);
+        if (buffer == null) return;
+        if (uvMapping != null) buffer = uvMapping.wrap(buffer);
+        model.setupAnim(state);
+        model.renderToBuffer(poseStack, buffer, lightCoords, overlayCoords, tintedColor);
+    }
+
+    public static void captureCustom(PoseStack poseStack, RenderType renderType, SubmitNodeCollector.CustomGeometryRenderer renderer) {
+        VertexConsumer buffer = buffer(renderType);
+        if (buffer != null) renderer.render(poseStack.last(), buffer);
+    }
+
+    private static @Nullable VertexConsumer buffer(RenderType renderType) {
+        // 只取会参与实体描边的材质（即实体本体），与原版描边生成器一致
+        if (capturing <= 0 || renderType.isOutline() || renderType.outline().isEmpty()
+                || renderType.primitiveTopology() != PrimitiveTopology.QUADS) return null;
+        return CAPTURED.computeIfAbsent(renderType, type -> new RecordingVertexConsumer());
+    }
+
+    /**
+     * 主场景结束时调用：深度缓冲中是完整的场景深度，投影为世界投影。
+     */
+    public static void onLevelEnd(LevelRenderContext context) {
+        capturing = 0;
+        if (CAPTURED.isEmpty() || modelView == null || IrisCompat.isRenderShadow()) return;
+        var main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        GpuTextureView depth = main.getDepthTextureView();
+        GpuTextureView color = main.getColorTextureView();
+        if (depth == null || color == null) return;
+        int width = color.getWidth(0);
+        int height = color.getHeight(0);
+        TARGET.ensure(width, height);
+        CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+        List<ScopeRenderer.MaskDraw> draws = new ArrayList<>();
+        ScopeRenderer.withModelView(modelView, () -> {
+            for (Map.Entry<RenderType, RecordingVertexConsumer> part : CAPTURED.entrySet()) {
+                PreparedRenderType.Texture texture = ScopeGpu.sampler0(part.getKey().prepare());
+                if (texture == null) continue;
+                ScopeGpu.Mesh mesh = ScopeRenderer.VERTICES.upload(encoder, part.getValue(),
+                        DefaultVertexFormat.POSITION_TEX, PrimitiveTopology.QUADS);
+                if (mesh != null) draws.add(new ScopeRenderer.MaskDraw(texture, mesh));
+            }
+        });
+        var transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(modelView), WHITE);
+        try (RenderPass pass = encoder.createRenderPass(() -> "TACZ thermal mask", TARGET.view(),
+                Optional.of(ScopeGpu.TRANSPARENT), depth, OptionalDouble.empty())) {
+            pass.setPipeline(RenderSystem.getCompiledPipeline(ScopePipelines.THERMAL_MASK));
+            RenderSystem.bindDefaultUniforms(pass);
+            pass.setUniform("DynamicTransforms", transform);
+            for (ScopeRenderer.MaskDraw draw : draws) {
+                pass.setUniform("Sampler0", draw.texture().textureView(), draw.texture().sampler());
+                draw.mesh().draw(pass);
+            }
         }
+        CAPTURED.clear();
+        ready = true;
+    }
 
-        @Override
-        public VertexConsumer setUv(float u, float v) {
-            output.setUv(u, v);
-            return this;
-        }
+    static @Nullable GpuTextureView view(int width, int height) {
+        return ready && TARGET.matches(width, height) ? TARGET.view() : null;
+    }
 
-        @Override
-        public VertexConsumer setColor(int r, int g, int b, int a) {
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv1(int u, int v) {
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv2(int u, int v) {
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setNormal(float x, float y, float z) {
-            return this;
-        }
-
+    static void close() {
+        beginFrame();
+        TARGET.close();
     }
 }

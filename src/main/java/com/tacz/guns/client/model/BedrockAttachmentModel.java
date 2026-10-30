@@ -1,6 +1,5 @@
 package com.tacz.guns.client.model;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator;
 import com.tacz.guns.client.model.bedrock.BedrockCube;
@@ -9,26 +8,23 @@ import com.tacz.guns.client.model.bedrock.ModelRendererWrapper;
 import com.tacz.guns.client.model.functional.BeamRenderer;
 import com.tacz.guns.client.model.functional.RangefinderImpactPredictionRender;
 import com.tacz.guns.client.model.functional.TextShowRender;
+import com.tacz.guns.client.renderer.scope.ScopeGeometry;
 import com.tacz.guns.client.renderer.scope.ScopeLensRenderer;
+import com.tacz.guns.client.renderer.scope.ScopeRenderer;
 import com.tacz.guns.client.resource.pojo.display.attachment.ScopeLensConfig;
 import com.tacz.guns.client.resource.pojo.display.gun.TextShow;
 import com.tacz.guns.client.resource.pojo.model.BedrockModelPOJO;
 import com.tacz.guns.client.resource.pojo.model.BedrockVersion;
 import com.tacz.guns.client.util.FirstPersonRenderMath;
-import com.tacz.guns.compat.ar.ARCompat;
-import com.tacz.guns.compat.iris.IrisCompat;
 import com.tacz.guns.util.RenderHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import cn.sh1rocu.tacz.client.render.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -207,12 +203,12 @@ public class BedrockAttachmentModel extends BedrockAnimatedModel {
         }
     }
 
-    private Vector3f getBedrockPartCenter(PoseStack poseStack, @Nonnull List<BedrockPart> path) {
+    private Vector3f getBedrockPartCenter(PoseStack poseStack, @Nonnull List<BedrockPart> path, Matrix4f modelView) {
         poseStack.pushPose();
         for (BedrockPart part : path) {
             part.translateAndRotateAndScale(poseStack);
         }
-        Vector3f result = FirstPersonRenderMath.viewPosition(RenderSystem.getModelViewMatrix(), poseStack.last().pose());
+        Vector3f result = FirstPersonRenderMath.viewPosition(modelView, poseStack.last().pose());
         poseStack.popPose();
         return result;
     }
@@ -232,104 +228,91 @@ public class BedrockAttachmentModel extends BedrockAnimatedModel {
         part.visible = true;
         VertexConsumer vertexConsumer = bufferSource.getBuffer(renderType);
         part.render(poseStack, transformType, vertexConsumer, light, overlay, 1.0F, 1.0F, 1.0F, alpha, bufferSource);
-        if (!IrisCompat.endBatch(bufferSource)) {
-            RenderHelper.endBatch(bufferSource, renderType);
-        }
         part.visible = false;
         poseStack.popPose();
     }
 
-    private void renderOcularStencil(PoseStack matrixStack, ItemDisplayContext transformType, RenderType renderType, int light, int overlay, boolean isScope, MultiBufferSource bufferSource) {
-        if (!ocularNodePaths.isEmpty()) {
-            RenderSystem.colorMask(false, false, false, false);
-            RenderSystem.depthMask(false);
-            RenderSystem.stencilMask(0xFF);
-            RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_REPLACE);
-            // 绘制目镜
-            for (int i = ocularNodePaths.size() - 1; i >= 0; i--) {
-                if (isScope == isScopeOcular.get(i)) {
-                    RenderSystem.stencilFunc(GL11.GL_GREATER, i + 1, 0xFF);
-                    renderTempPart(matrixStack, transformType, renderType, light, overlay, ocularNodePaths.get(i), bufferSource);
-                }
+    /** 记录部件几何，留给 ScopeRenderer 在手部渲染之后按掩码绘制。 */
+    private ScopeGeometry capturePart(PoseStack poseStack, ItemDisplayContext transformType, RenderType renderType,
+                                      int light, int overlay, @Nonnull List<BedrockPart> path) {
+        ScopeGeometry geometry = new ScopeGeometry();
+        renderTempPart(poseStack, transformType, renderType, light, overlay, path, geometry);
+        return geometry;
+    }
+
+    /**
+     * 原 renderOcularStencil：目镜 i 写入编号 i+1（GL_GREATER + REPLACE，倒序绘制），重叠处保留较大编号；
+     * 现由掩码纹理的 MAX 混合实现。
+     */
+    private void stampOculars(ScopeRenderer.Session session, PoseStack matrixStack, ItemDisplayContext transformType,
+                              RenderType renderType, int light, int overlay, boolean isScope) {
+        for (int i = ocularNodePaths.size() - 1; i >= 0; i--) {
+            if (isScope == isScopeOcular.get(i)) {
+                session.stamp(capturePart(matrixStack, transformType, renderType, light, overlay, ocularNodePaths.get(i)), i + 1);
             }
-            // 恢复渲染状态
-            RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
-            RenderSystem.depthMask(true);
-            RenderSystem.colorMask(true, true, true, true);
         }
     }
 
-    private void renderDivisionOnly(PoseStack matrixStack, ItemDisplayContext transformType, RenderType renderType, int light, int overlay, MultiBufferSource bufferSource) {
-        if (!divisionNodePaths.isEmpty()) {
-            RenderSystem.disableDepthTest();
-            for (int i = 0; i < divisionNodePaths.size(); i++) {
-                RenderSystem.stencilFunc(GL11.GL_EQUAL, i + 1, 0xFF);
-                renderTempPart(matrixStack, transformType, renderType, light, overlay, divisionNodePaths.get(i), bufferSource);
-            }
-            RenderSystem.enableDepthTest();
+    /** 原 renderDivisionOnly：准镜分划只画在对应目镜内，且不做深度测试。 */
+    private void drawSightDivisions(ScopeRenderer.Session session, PoseStack matrixStack, ItemDisplayContext transformType,
+                                    RenderType renderType, int light, int overlay) {
+        for (int i = 0; i < divisionNodePaths.size(); i++) {
+            session.drawInOcular(capturePart(matrixStack, transformType, renderType, light, overlay, divisionNodePaths.get(i)),
+                    i + 1, null, false);
         }
     }
 
-    private void renderOcularAndDivision(PoseStack matrixStack, ItemDisplayContext transformType, RenderType renderType, int light, int overlay, boolean selective, MultiBufferSource bufferSource) {
-        if (!ocularNodePaths.isEmpty()) {
-            // 准备渲染圆形模板层
-            RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_INVERT);
-            RenderSystem.colorMask(false, false, false, false);
-            RenderSystem.depthMask(false);
-            // 80是一个随便找的大小合适的数值。
-            float rad = 80 * scopeViewRadiusModifier;
-            LocalPlayer player = Minecraft.getInstance().player;
-            if (player != null) {
-                rad *= IClientPlayerGunOperator.fromLocalPlayer(player).getClientAimingProgress(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+    /**
+     * 原 renderOcularAndDivision：眼框（视图空间圆盘）把目镜分为内外两部分，
+     * 外侧画目镜黑色遮罩，内侧画分划（可选镜片效果），且眼框内不显示枪体。
+     */
+    private void drawOcularsAndDivisions(ScopeRenderer.Session session, PoseStack matrixStack, ItemDisplayContext transformType,
+                                         RenderType renderType, int light, int overlay, boolean selective) {
+        if (ocularNodePaths.isEmpty()) {
+            return;
+        }
+        // 80是一个随便找的大小合适的数值。
+        float rad = 80 * scopeViewRadiusModifier;
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            rad *= IClientPlayerGunOperator.fromLocalPlayer(player).getClientAimingProgress(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        }
+        ScopeRenderer.EyeBox[] eyeBoxes = new ScopeRenderer.EyeBox[ocularNodePaths.size()];
+        for (int i = 0; i < ocularNodePaths.size(); i++) {
+            if (selective && !isScopeOcular.get(i)) {
+                continue;
             }
-            // 圆形在视图空间生成；提交前抵消 shader 稍后施加的 ModelView。
-            Matrix4f viewToRender = FirstPersonRenderMath.viewToRender(RenderSystem.getModelViewMatrix());
-            for (int i = 0; i < ocularNodePaths.size(); i++) {
-                if (selective && !isScopeOcular.get(i)) {
+            Vector3f ocularCenter = getBedrockPartCenter(matrixStack, ocularNodePaths.get(i), session.modelView());
+            eyeBoxes[i] = new ScopeRenderer.EyeBox(ocularCenter.x() * 16 * 90, ocularCenter.y() * 16 * 90, rad);
+            // 眼框内不渲染枪体
+            session.restoreWorld(i + 1, eyeBoxes[i]);
+        }
+        for (int i = 0; i < ocularNodePaths.size() && i < divisionNodePaths.size(); i++) {
+            if (i > Byte.MAX_VALUE) {
+                throw new IllegalArgumentException("Index of oculus is out of range for 127");
+            }
+            List<BedrockPart> division = divisionNodePaths.get(i);
+            if (selective && !isScopeOcular.get(i)) {
+                session.drawInOcular(capturePart(matrixStack, transformType, renderType, light, overlay, division), i + 1, null, true);
+                continue;
+            }
+            ScopeRenderer.EyeBox eyeBox = eyeBoxes[i];
+            List<BedrockPart> ocular = ocularNodePaths.get(i);
+            // 渲染目镜黑色遮罩
+            session.drawOcularOutsideEyeBox(capturePart(matrixStack, transformType, renderType, light, overlay, ocular), i + 1, eyeBox);
+            // 渲染划分（镜片效果开启时，分划与功能读数叠在镜片之上）
+            if (ScopeLensRenderer.enabled(rad)) {
+                ScopeLensRenderer.Bounds bounds = new ScopeLensRenderer.Bounds(session.projection(), session.modelView());
+                captureLensBounds(matrixStack, ocular, bounds);
+                if (bounds.isValid()) {
+                    session.lens(i + 1, eyeBox, scopeLens, bounds);
+                    ScopeGeometry reticle = new ScopeGeometry();
+                    captureLensDivision(matrixStack, transformType, renderType, light, overlay, division, reticle);
+                    session.drawInOcular(reticle, i + 1, eyeBox, true);
                     continue;
                 }
-                RenderSystem.stencilFunc(GL11.GL_EQUAL, i + 1, 0xFF);
-                Vector3f ocularCenter = getBedrockPartCenter(matrixStack, ocularNodePaths.get(i));
-                float centerX = ocularCenter.x() * 16 * 90;
-                float centerY = ocularCenter.y() * 16 * 90;
-                BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
-                builder.addVertex(viewToRender, centerX, centerY, -90.0F).setColor(255, 255, 255, 255);
-                for (int j = 0; j <= 90; j++) {
-                    float angle = (float) j * ((float) Math.PI * 2F) / 90.0F;
-                    float sin = Mth.sin(angle);
-                    float cos = Mth.cos(angle);
-                    builder.addVertex(viewToRender, centerX + cos * rad, centerY + sin * rad, -90.0F).setColor(255, 255, 255, 255);
-                }
-                BufferUploader.drawWithShader(builder.buildOrThrow());
             }
-            RenderSystem.depthMask(true);
-            RenderSystem.colorMask(true, true, true, true);
-            RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
-            for (int i = 0; i < ocularNodePaths.size() && i < divisionNodePaths.size(); i++) {
-                if (i > Byte.MAX_VALUE) {
-                    throw new IllegalArgumentException("Index of oculus is out of range for 127");
-                }
-                if (selective && !isScopeOcular.get(i)) {
-                    RenderSystem.stencilFunc(GL11.GL_EQUAL, i + 1, 0xFF);
-                    renderTempPart(matrixStack, transformType, renderType, light, overlay, divisionNodePaths.get(i), bufferSource);
-                } else {
-                    // 渲染目镜黑色遮罩
-                    RenderSystem.stencilFunc(GL11.GL_EQUAL, i + 1, 0xFF);
-                    renderTempPart(matrixStack, transformType, renderType, light, overlay, ocularNodePaths.get(i), bufferSource);
-                    // 渲染划分
-                    int b = ~(i + 1) & 0xFF;
-                    RenderSystem.stencilFunc(GL11.GL_EQUAL, b, 0xFF);
-                    Vector3f center = getBedrockPartCenter(matrixStack, ocularNodePaths.get(i));
-                    List<BedrockPart> ocular = ocularNodePaths.get(i);
-                    List<BedrockPart> division = divisionNodePaths.get(i);
-                    if (ScopeLensRenderer.capture(center.x() * 16 * 90, center.y() * 16 * 90, rad, b, scopeLens,
-                            bounds -> captureLensBounds(matrixStack, ocular, bounds),
-                            buffers -> captureLensDivision(matrixStack, transformType, renderType, light, overlay, division, buffers))) {
-                        continue;
-                    }
-                    renderTempPart(matrixStack, transformType, renderType, light, overlay, divisionNodePaths.get(i), bufferSource);
-                }
-            }
+            session.drawInOcular(capturePart(matrixStack, transformType, renderType, light, overlay, division), i + 1, eyeBox, true);
         }
     }
 
@@ -367,58 +350,36 @@ public class BedrockAttachmentModel extends BedrockAnimatedModel {
         }
     }
 
-    private void renderBoth(PoseStack matrixStack, ItemDisplayContext transformType, RenderType renderType, int light, int overlay, MultiBufferSource bufferSource) {
-		// 当加速渲染加载则使用加速渲染提供的方法进行加速
-		if (ARCompat.shouldAccelerate()) {
-			renderBothAccelerated(matrixStack, transformType, renderType, light, overlay, bufferSource);
-			return;
-		}
+    // 以下三种第一人称流程与 1.21.1 版的模板流程一一对应，各步骤由 ScopeRenderer 在手部渲染之后执行。
 
-        RenderHelper.enableItemEntityStencilTest();
-        // 清空模板缓冲区、准备绘制模板缓冲
-        RenderSystem.clearStencil(0);
-        RenderSystem.clear(GL11.GL_STENCIL_BUFFER_BIT, Minecraft.ON_OSX);
+    private void renderBoth(PoseStack matrixStack, ItemDisplayContext transformType, RenderType renderType, int light, int overlay, MultiBufferSource bufferSource) {
+        ScopeRenderer.Session session = ScopeRenderer.session();
+        session.clearMask();
         if (ocularRingPath != null) {
-            RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
-            RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
-            // 渲染目镜外环
+            // 渲染目镜外环（不受模板影响）
             renderTempPart(matrixStack, transformType, renderType, light, overlay, ocularRingPath, bufferSource);
         }
         // 渲染目镜以写入模板桓冲值 (暂时只渲染 ocular_scope)
-        renderOcularStencil(matrixStack, transformType, renderType, light, overlay, true, bufferSource);
+        stampOculars(session, matrixStack, transformType, renderType, light, overlay, true);
         // 渲染镜身
         if (scopeBodyPath != null) {
-            RenderSystem.stencilFunc(GL11.GL_EQUAL, 0, 0xFF);
-            renderTempPart(matrixStack, transformType, renderType, light, overlay, scopeBodyPath, bufferSource);
+            session.drawOutsideOculars(capturePart(matrixStack, transformType, renderType, light, overlay, scopeBodyPath));
         }
         // 渲染目镜以写入模板桓冲值 (渲染其他的目镜)
-        renderOcularStencil(matrixStack, transformType, renderType, light, overlay, false, bufferSource);
+        stampOculars(session, matrixStack, transformType, renderType, light, overlay, false);
         // 渲染目镜遮罩和划分
-        renderOcularAndDivision(matrixStack, transformType, renderType, light, overlay, true, bufferSource);
-        // 关闭模板缓冲
-        RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
-        RenderHelper.disableItemEntityStencilTest();
+        drawOcularsAndDivisions(session, matrixStack, transformType, renderType, light, overlay, true);
         // 渲染其他部分
         super.render(matrixStack, transformType, renderType, light, overlay, bufferSource);
     }
 
     private void renderSight(PoseStack matrixStack, ItemDisplayContext transformType, RenderType renderType, int light, int overlay, MultiBufferSource bufferSource) {
-		if (ARCompat.shouldAccelerate()) {
-			renderSightAccelerated(matrixStack, transformType, renderType, light, overlay, bufferSource);
-			return;
-		}
-
-        RenderHelper.enableItemEntityStencilTest();
-        // 清空模板缓冲区、准备绘制模板缓冲
-        RenderSystem.clearStencil(0);
-        RenderSystem.clear(GL11.GL_STENCIL_BUFFER_BIT, Minecraft.ON_OSX);
+        ScopeRenderer.Session session = ScopeRenderer.session();
+        session.clearMask();
         // 渲染目镜以写入模板桓冲值
-        renderOcularStencil(matrixStack, transformType, renderType, light, overlay, false, bufferSource);
+        stampOculars(session, matrixStack, transformType, renderType, light, overlay, false);
         // 渲染划分
-        renderDivisionOnly(matrixStack, transformType, renderType, light, overlay, bufferSource);
-        // 关闭模板缓冲
-        RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
-        RenderHelper.disableItemEntityStencilTest();
+        drawSightDivisions(session, matrixStack, transformType, renderType, light, overlay);
         // 渲染其他部分
         if (scopeBodyPath != null) {
             renderTempPart(matrixStack, transformType, renderType, light, overlay, scopeBodyPath, bufferSource);
@@ -427,354 +388,23 @@ public class BedrockAttachmentModel extends BedrockAnimatedModel {
     }
 
     private void renderScope(PoseStack matrixStack, ItemDisplayContext transformType, RenderType renderType, int light, int overlay, MultiBufferSource bufferSource) {
-		if (ARCompat.shouldAccelerate()) {
-			renderScopeAccelerated(matrixStack, transformType, renderType, light, overlay, bufferSource);
-			return;
-		}
-
-        RenderHelper.enableItemEntityStencilTest();
-        // 清空模板缓冲区、准备绘制模板缓冲
-        RenderSystem.clearStencil(0);
-        RenderSystem.clear(GL11.GL_STENCIL_BUFFER_BIT, Minecraft.ON_OSX);
+        ScopeRenderer.Session session = ScopeRenderer.session();
+        session.clearMask();
         // 渲染目镜外环
         if (ocularRingPath != null) {
-            RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
-            RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
             renderTempPart(matrixStack, transformType, renderType, light, overlay, ocularRingPath, bufferSource);
         }
         // 渲染目镜以写入模板桓冲值
-        renderOcularStencil(matrixStack, transformType, renderType, light, overlay, false, bufferSource);
+        stampOculars(session, matrixStack, transformType, renderType, light, overlay, false);
         // 渲染镜身
         if (scopeBodyPath != null) {
-            RenderSystem.stencilFunc(GL11.GL_EQUAL, 0, 0xFF);
-            renderTempPart(matrixStack, transformType, renderType, light, overlay, scopeBodyPath, bufferSource);
+            session.drawOutsideOculars(capturePart(matrixStack, transformType, renderType, light, overlay, scopeBodyPath));
         }
         // 渲染目镜遮罩和划分
-        renderOcularAndDivision(matrixStack, transformType, renderType, light, overlay, false, bufferSource);
-        // 关闭模板缓冲
-        RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
-        RenderHelper.disableItemEntityStencilTest();
+        drawOcularsAndDivisions(session, matrixStack, transformType, renderType, light, overlay, false);
         // 渲染其他部分
         super.render(matrixStack, transformType, renderType, light, overlay, bufferSource);
     }
-
-	public void renderBothAccelerated(
-			PoseStack matrixStack,
-			ItemDisplayContext transformType,
-			RenderType renderType,
-			int light,
-			int overlay
-	) {
-		renderBothAccelerated(matrixStack, transformType, renderType, light, overlay, RenderHelper.getBufferSource(transformType));
-	}
-
-	public void renderBothAccelerated(
-			PoseStack matrixStack,
-			ItemDisplayContext transformType,
-			RenderType renderType,
-			int light,
-			int overlay,
-			MultiBufferSource bufferSource
-	) {
-		// 缓存PoseStack防止之后坐标变换出现问题
-		var poseStack = new PoseStack();
-		poseStack.last().pose().set(matrixStack.last().pose());
-		poseStack.last().normal().set(matrixStack.last().normal());
-
-		// 获取先前的层前/层后任务, 防止覆盖
-		Runnable before = ARCompat.getRenderBeforeFunction();
-		Runnable after = ARCompat.getRenderAfterFunction();
-
-		// 设置外环的渲染层和渲染前后任务
-		// 清空模板缓冲区、准备绘制模板缓冲
-		ARCompat.setRenderLayer(-943);
-		ARCompat.setRenderBeforeFunction(() -> {
-			// 先执行被覆盖的层前方法
-			before.run();
-
-			// 清除上模板残留, 这里其实可以按原始渲染方法移出去, 但为了统一先放入第一层渲染
-			RenderHelper.enableItemEntityStencilTest();
-			RenderSystem.clearStencil(0);
-			RenderSystem.clear(GL11.GL_STENCIL_BUFFER_BIT, Minecraft.ON_OSX);
-
-			// 渲染目镜外环所需的模板函数
-			RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
-			RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
-		});
-
-		ARCompat.setRenderAfterFunction(() -> {
-			// 画完目镜外环后, 临时关闭模板缓冲区防止渲染异常
-			RenderHelper.disableItemEntityStencilTest();
-
-			// 最后执行被覆盖的层后方法
-			after.run();
-		});
-
-		if (ocularRingPath != null) {
-			// 渲染目镜外环
-			renderTempPart(matrixStack, transformType, renderType, light, overlay, ocularRingPath, bufferSource);
-		}
-
-		// 重置外环层, 还原现场, 进行下一步绘制
-		ARCompat.resetRenderLayer();
-		ARCompat.resetRenderBeforeFunction();
-		ARCompat.resetRenderAfterFunction();
-
-		// 设置镜身的渲染层和渲染前后任务
-		ARCompat.setRenderLayer(-943 + 1);
-		ARCompat.setRenderBeforeFunction(() -> {
-			// 先执行被覆盖的层前方法
-			before.run();
-
-			// 重新启用上一层关闭的模板缓冲区
-			RenderHelper.enableItemEntityStencilTest();
-
-			// 我们在层中进行渲染, 需要关闭加速, 否则这里的渲染会被导向到加速管线中, 造成被延后和内存泄漏
-			ARCompat.disableAcceleration();
-
-			// 在层间操作已经绑定了VAO, Minecraft的标准绘制方法会改变全局VAO状态, 因此需要缓存VAO
-			int vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-			// 并且需要Invalidate一下原版缓存的VAO绑定, 防止他直接认为缓存还有效导致绑定错误的VAO
-			BufferUploader.invalidate();
-
-			// 渲染目镜以写入模板桓冲值 (暂时只渲染 ocular_scope)
-			renderOcularStencil(poseStack, transformType, renderType, light, overlay, true, bufferSource);
-
-			// 重新绑回VAO
-			GL30.glBindVertexArray(vao);
-
-			// 画完了, 重新开启加速
-			ARCompat.resetAcceleration();
-
-			// 设置镜身需要的模板函数
-			RenderSystem.stencilFunc(GL11.GL_EQUAL, 0, 0xFF);
-		});
-
-		// 画完镜身后, 渲染其他目镜及遮罩并关闭模板缓冲
-		ARCompat.setRenderAfterFunction(() -> {
-			// 我们在层中进行渲染, 需要关闭加速, 否则这里的渲染会被导向到加速管线中, 造成被延后和内存泄漏
-			ARCompat.disableAcceleration();
-
-			// 在层间操作已经绑定了VAO, Minecraft的标准绘制方法会改变全局VAO状态, 因此需要缓存VAO
-			int vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-			// 并且需要Invalidate一下原版缓存的VAO绑定, 防止他直接认为缓存还有效导致绑定错误的VAO
-			BufferUploader.invalidate();
-
-			// 渲染目镜以写入模板桓冲值 (渲染其他的目镜)
-			renderOcularStencil(poseStack, transformType, renderType, light, overlay, false, bufferSource);
-			// 渲染目镜遮罩和划分
-			renderOcularAndDivision(poseStack, transformType, renderType, light, overlay, true, bufferSource);
-
-			// 重新绑回VAO
-			GL30.glBindVertexArray(vao);
-
-			// 画完了, 重新开启加速
-			ARCompat.resetAcceleration();
-
-			// 关闭模板缓冲
-			RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
-			RenderHelper.disableItemEntityStencilTest();
-
-			// 最后执行被覆盖的层后方法
-			after.run();
-		});
-
-		if (scopeBodyPath != null) {
-			// 渲染镜身
-			renderTempPart(matrixStack, transformType, renderType, light, overlay, scopeBodyPath, bufferSource);
-		}
-
-		// 重置镜身层, 还原现场, 进行最后一步其他部分绘制
-		ARCompat.resetRenderLayer();
-		ARCompat.resetRenderBeforeFunction();
-		ARCompat.resetRenderAfterFunction();
-
-		// 设置其他的渲染层, 保证其在最后一部分渲染
-		ARCompat.setRenderLayer(-943 + 2);
-
-		// 渲染其他部分
-		super.render(matrixStack, transformType, renderType, light, overlay, bufferSource);
-
-		// 重置层, 还原现场, 完成配件渲染
-		ARCompat.resetRenderLayer();
-	}
-
-	private void renderSightAccelerated(PoseStack matrixStack, ItemDisplayContext transformType, RenderType renderType, int light, int overlay, MultiBufferSource bufferSource) {
-		// 缓存PoseStack防止之后坐标变换出现问题
-		var poseStack = new PoseStack();
-		poseStack.last().pose().set(matrixStack.last().pose());
-		poseStack.last().normal().set(matrixStack.last().normal());
-
-		// 获取先前的层前任务, 防止覆盖
-		Runnable before = ARCompat.getRenderBeforeFunction();
-
-		// 设置层前任务, 清除模板缓冲并绘制目镜和划分
-		ARCompat.setRenderLayer(-943);
-		ARCompat.setRenderBeforeFunction(() -> {
-			// 先执行被覆盖的层前方法
-			before.run();
-
-			// 清除上模板残留, 这里其实可以按原始渲染方法移出去, 但为了统一先放入第一层渲染
-			RenderHelper.enableItemEntityStencilTest();
-			RenderSystem.clearStencil(0);
-			RenderSystem.clear(GL11.GL_STENCIL_BUFFER_BIT, Minecraft.ON_OSX);
-
-			// 我们在层中进行渲染, 需要关闭加速, 否则这里的渲染会被导向到加速管线中, 造成被延后和内存泄漏
-			ARCompat.disableAcceleration();
-
-			// 在层间操作已经绑定了VAO, Minecraft的标准绘制方法会改变全局VAO状态, 因此需要缓存VAO
-			int vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-			// 并且需要Invalidate一下原版缓存的VAO绑定, 防止他直接认为缓存还有效导致绑定错误的VAO
-			BufferUploader.invalidate();
-
-			// 渲染目镜以写入模板桓冲值
-			renderOcularStencil(poseStack, transformType, renderType, light, overlay, false, bufferSource);
-			// 渲染划分
-			renderDivisionOnly(poseStack, transformType, renderType, light, overlay, bufferSource);
-
-			// 重新绑回VAO
-			GL30.glBindVertexArray(vao);
-
-			// 画完了, 重新开启加速
-			ARCompat.resetAcceleration();
-
-			// 关闭模板缓冲
-			RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
-			RenderHelper.disableItemEntityStencilTest();
-		});
-
-		// 渲染其他部分
-		if (scopeBodyPath != null) {
-			renderTempPart(matrixStack, transformType, renderType, light, overlay, scopeBodyPath, bufferSource);
-		}
-		super.render(matrixStack, transformType, renderType, light, overlay, bufferSource);
-
-		// 重置层, 还原现场, 完成渲染
-		ARCompat.resetRenderLayer();
-		ARCompat.resetRenderBeforeFunction();
-	}
-
-	private void renderScopeAccelerated(PoseStack matrixStack, ItemDisplayContext transformType, RenderType renderType, int light, int overlay, MultiBufferSource bufferSource) {
-		// 缓存PoseStack防止之后坐标变换出现问题
-		var poseStack = new PoseStack();
-		poseStack.last().pose().set(matrixStack.last().pose());
-		poseStack.last().normal().set(matrixStack.last().normal());
-
-		// 获取先前的层前/层后任务, 防止覆盖
-		Runnable before = ARCompat.getRenderBeforeFunction();
-		Runnable after = ARCompat.getRenderAfterFunction();
-
-		// 设置外环的渲染层和渲染前后任务
-		// 清空模板缓冲区、准备绘制模板缓冲
-		ARCompat.setRenderLayer(-943);
-		ARCompat.setRenderBeforeFunction(() -> {
-			// 先执行被覆盖的层前方法
-			before.run();
-
-			// 清除上模板残留, 这里其实可以按原始渲染方法移出去, 但为了统一先放入第一层渲染
-			RenderHelper.enableItemEntityStencilTest();
-			RenderSystem.clearStencil(0);
-			RenderSystem.clear(GL11.GL_STENCIL_BUFFER_BIT, Minecraft.ON_OSX);
-
-			// 渲染目镜外环所需的模板函数
-			RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
-			RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
-		});
-
-		ARCompat.setRenderAfterFunction(() -> {
-			// 画完目镜外环后, 临时关闭模板缓冲区防止渲染异常
-			RenderHelper.disableItemEntityStencilTest();
-
-			// 最后执行被覆盖的层后方法
-			after.run();
-		});
-
-		// 渲染目镜外环
-		if (ocularRingPath != null) {
-			renderTempPart(matrixStack, transformType, renderType, light, overlay, ocularRingPath, bufferSource);
-		}
-
-		// 重置外环层, 还原现场, 进行下一步绘制
-		ARCompat.resetRenderLayer();
-		ARCompat.resetRenderBeforeFunction();
-		ARCompat.resetRenderAfterFunction();
-
-		// 设置镜身的渲染层和渲染前后任务
-		ARCompat.setRenderLayer(-943 + 1);
-		ARCompat.setRenderBeforeFunction(() -> {
-			// 先执行被覆盖的层前方法
-			before.run();
-
-			// 重新启用上一层关闭的模板缓冲区
-			RenderHelper.enableItemEntityStencilTest();
-
-			// 我们在层中进行渲染, 需要关闭加速, 否则这里的渲染会被导向到加速管线中, 造成被延后和内存泄漏
-			ARCompat.disableAcceleration();
-
-			// 在层间操作已经绑定了VAO, Minecraft的标准绘制方法会改变全局VAO状态, 因此需要缓存VAO
-			int vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-			// 并且需要Invalidate一下原版缓存的VAO绑定, 防止他直接认为缓存还有效导致绑定错误的VAO
-			BufferUploader.invalidate();
-
-			// 渲染目镜以写入模板桓冲值
-			renderOcularStencil(poseStack, transformType, renderType, light, overlay, false, bufferSource);
-
-			// 重新绑回VAO
-			GL30.glBindVertexArray(vao);
-
-			// 画完了, 重新开启加速
-			ARCompat.resetAcceleration();
-
-			// 设置镜身需要的模板函数
-			RenderSystem.stencilFunc(GL11.GL_EQUAL, 0, 0xFF);
-		});
-
-		// 画完镜身后, 渲染其他目镜及遮罩并关闭模板缓冲
-		ARCompat.setRenderAfterFunction(() -> {
-			// 我们在层中进行渲染, 需要关闭加速, 否则这里的渲染会被导向到加速管线中, 造成被延后和内存泄漏
-			ARCompat.disableAcceleration();
-
-			// 在层间操作已经绑定了VAO, Minecraft的标准绘制方法会改变全局VAO状态, 因此需要缓存VAO
-			int vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-			// 并且需要Invalidate一下原版缓存的VAO绑定, 防止他直接认为缓存还有效导致绑定错误的VAO
-			BufferUploader.invalidate();
-
-			// 渲染目镜遮罩和划分
-			renderOcularAndDivision(poseStack, transformType, renderType, light, overlay, false, bufferSource);
-
-			// 重新绑回VAO
-			GL30.glBindVertexArray(vao);
-
-			// 画完了, 重新开启加速
-			ARCompat.resetAcceleration();
-
-			// 关闭模板缓冲
-			RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
-			RenderHelper.disableItemEntityStencilTest();
-
-			// 最后执行被覆盖的层后方法
-			after.run();
-		});
-
-		// 渲染镜身
-		if (scopeBodyPath != null) {
-			renderTempPart(matrixStack, transformType, renderType, light, overlay, scopeBodyPath, bufferSource);
-		}
-
-		// 重置镜身层, 还原现场, 进行最后一步其他部分绘制
-		ARCompat.resetRenderLayer();
-		ARCompat.resetRenderBeforeFunction();
-		ARCompat.resetRenderAfterFunction();
-
-		// 设置其他的渲染层, 保证其在最后一部分渲染
-		ARCompat.setRenderLayer(-943 + 2);
-
-		// 渲染其他部分
-		super.render(matrixStack, transformType, renderType, light, overlay, bufferSource);
-
-		// 重置层, 还原现场, 完成配件渲染
-		ARCompat.resetRenderLayer();
-	}
 
     private static class OcularWrapper{
         public ModelRendererWrapper renderer;

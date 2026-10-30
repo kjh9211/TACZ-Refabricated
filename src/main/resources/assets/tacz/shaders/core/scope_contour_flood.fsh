@@ -1,14 +1,28 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
+
+layout(std140) uniform ScopeContour {
+    vec4 MaskRect;
+    vec2 SourceSize;
+    vec2 MapSize;
+    vec2 TargetSize;
+    vec2 PixelScale;
+    int JumpStep;
+    int OcularId;
+};
 
 uniform sampler2D Sampler0;
-uniform vec2 MapSize;
-uniform vec2 PixelScale;
-uniform int JumpStep;
 
-out vec4 fragColor;
+layout(location = 0) in vec2 texCoord;
+
+layout(location = 0) out vec4 fragColor;
 
 void main() {
-    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    ivec2 pixel = ivec2(floor(texCoord * TargetSize));
+    if (any(greaterThanEqual(pixel, ivec2(MapSize)))) {
+        fragColor = vec4(0.0);
+        return;
+    }
     vec4 best = vec4(0.0);
     float bestDistance = 1e30;
     for (int y = -1; y <= 1; y++) {

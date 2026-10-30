@@ -5,7 +5,7 @@ import com.tacz.guns.GunMod;
 import com.tacz.guns.api.client.other.ThirdPersonManager;
 import com.tacz.guns.client.gui.overlay.*;
 import com.tacz.guns.client.input.GunInputHandler;
-import com.tacz.guns.client.renderer.scope.ScopeLensRenderer;
+import com.tacz.guns.client.renderer.scope.ScopeRenderer;
 import com.tacz.guns.client.resource.ClientAssetsManager;
 import com.tacz.guns.client.sound.SoundPlayManager;
 import com.tacz.guns.client.tooltip.*;
@@ -49,7 +49,7 @@ public class ClientSetupEvent {
     }
 
     public static void onRegisterShaders() {
-        ScopeLensRenderer.registerShader();
+        ScopeRenderer.init();
     }
 
     public static void registerKeyMappings() {
