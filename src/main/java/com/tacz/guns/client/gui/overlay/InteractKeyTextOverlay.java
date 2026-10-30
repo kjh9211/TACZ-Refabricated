@@ -1,5 +1,7 @@
 package com.tacz.guns.client.gui.overlay;
 
+import com.tacz.guns.client.gui.GuiCompat;
+
 import com.tacz.guns.api.item.IAmmo;
 import com.tacz.guns.api.item.IAttachment;
 import com.tacz.guns.api.item.IGun;
@@ -17,7 +19,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.LayeredDraw;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -31,11 +33,11 @@ import net.minecraft.world.phys.HitResult;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 
-public class InteractKeyTextOverlay implements LayeredDraw.Layer {
+public class InteractKeyTextOverlay implements HudElement {
     public static final InteractKeyTextOverlay INSTANCE = new InteractKeyTextOverlay();
 
     @Override
-    public void render(GuiGraphicsExtractor graphics, @NotNull DeltaTracker deltaTracker) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, @NotNull DeltaTracker deltaTracker) {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
 
@@ -120,9 +122,9 @@ public class InteractKeyTextOverlay implements LayeredDraw.Layer {
 
     private static void renderText(GuiGraphicsExtractor graphics, int width, int height, Font font, String keyName, Component subtitle) {
         Component title = Component.translatable("gui.tacz.interact_key.text.desc", StringUtils.capitalize(keyName));
-        graphics.drawString(font, title, (int) ((width - font.width(title)) / 2.0f), (int) (height / 2.0f - 25), ChatFormatting.YELLOW.getColor(), false);
+        graphics.text(font, title, (int) ((width - font.width(title)) / 2.0f), (int) (height / 2.0f - 25), GuiCompat.textColor(GuiCompat.legacyColor(ChatFormatting.YELLOW)), false);
         if (subtitle != null) {
-            graphics.drawString(font, subtitle, (int) ((width - font.width(subtitle)) / 2.0f), (int) (height / 2.0f - 14), ChatFormatting.GRAY.getColor(), false);
+            graphics.text(font, subtitle, (int) ((width - font.width(subtitle)) / 2.0f), (int) (height / 2.0f - 14), GuiCompat.textColor(GuiCompat.legacyColor(ChatFormatting.GRAY)), false);
         }
     }
 }

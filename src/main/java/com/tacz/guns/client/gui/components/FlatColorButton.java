@@ -36,12 +36,12 @@ public class FlatColorButton extends Button {
 
     public void renderToolTip(GuiGraphicsExtractor graphics, Screen screen, int pMouseX, int pMouseY) {
         if (this.isHovered && tooltips != null) {
-            graphics.renderComponentTooltip(Screens.getClient(screen).font, tooltips, pMouseX, pMouseY);
+            graphics.setComponentTooltipForNextFrame(Screens.getMinecraft(screen).font, tooltips, pMouseX, pMouseY);
         }
     }
 
     @Override
-    public void renderWidget(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float pPartialTick) {
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float pPartialTick) {
         Minecraft minecraft = Minecraft.getInstance();
         Font font = minecraft.font;
         if (isSelect) {
@@ -55,8 +55,8 @@ public class FlatColorButton extends Button {
             graphics.fillGradient(this.getX() + this.width - 1, this.getY() + 1, this.getX() + this.width, this.getY() + this.height - 1, 0xff_F3EFE0, 0xff_F3EFE0);
             graphics.fillGradient(this.getX(), this.getY() + this.height - 1, this.getX() + this.width, this.getY() + this.height, 0xff_F3EFE0, 0xff_F3EFE0);
         }
-        this.renderScrollingString(graphics, font, 2, 0xF3EFE0);
-        this.renderToolTip(graphics, minecraft.screen, mouseX, mouseY);
+        this.extractScrollingStringOverContents(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE), this.getMessage(), 2);
+        this.renderToolTip(graphics, minecraft.gui.screen(), mouseX, mouseY);
     }
 
     public void setSelect(boolean select) {

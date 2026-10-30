@@ -8,11 +8,13 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 
 /**
  * 26.3 移除了原版 MultiBufferSource，渲染改为向 {@link SubmitNodeCollector} 提交。
- * 此接口保留旧的 getBuffer 写法，供 TACZ 大量按 RenderType 取缓冲的代码继续使用。
+ * 此接口保留旧的 getBuffer 写法，供 TACZ 大量按 RenderType 取缓冲的代码继续使用；
+ * 继承 SBM 的同名接口，可直接传给 SBM 的渲染 API。
  */
 @Environment(EnvType.CLIENT)
 @FunctionalInterface
-public interface MultiBufferSource {
+public interface MultiBufferSource extends cn.sh1rocu.simplebedrockmodel.api.render.MultiBufferSource {
+    @Override
     VertexConsumer getBuffer(RenderType renderType);
 
     /**
@@ -20,5 +22,10 @@ public interface MultiBufferSource {
      */
     static MultiBufferSource of(SubmitNodeCollector collector) {
         return new SubmitBufferSource(collector);
+    }
+
+    /** SBM 事件等交给 TACZ 的缓冲。 */
+    static MultiBufferSource of(cn.sh1rocu.simplebedrockmodel.api.render.MultiBufferSource source) {
+        return source instanceof MultiBufferSource tacz ? tacz : source::getBuffer;
     }
 }

@@ -68,6 +68,8 @@ MEMBER_RENAMES = [
     (r"Minecraft\.getInstance\(\)\.getTimer\(\)", "Minecraft.getInstance().getDeltaTracker()"),
     (r"\.gameRenderer\.getMainCamera\(\)", ".gameRenderer.mainCamera()"),
     (r"\bgetGameRenderer\(\)\.getMainCamera\(\)", "getGameRenderer().mainCamera()"),
+    # Inventory.selected became private (reads only; TACZ never assigns it)
+    (r"\b(getInventory\(\)|inventory)\.selected\b(?!\s*=[^=])", r"\1.getSelectedSlot()"),
 ]
 
 RENDER_TYPES_FACTORIES = [

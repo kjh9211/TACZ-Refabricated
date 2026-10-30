@@ -1,5 +1,7 @@
 package com.tacz.guns.client.gui.components;
 
+import net.minecraft.client.renderer.RenderPipelines;
+
 import cn.sh1rocu.tacz.mixin.client.accessor.AbstractContainerScreenAccessor;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.tacz.guns.GunMod;
@@ -254,29 +256,26 @@ public class CreativePackFilters {
         }
 
         @Override
-        public void renderWidget(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             if (option == null) {
                 return;
             }
             boolean selected = Objects.equals(option.namespace(), selections.get(currentTab));
-            RenderSystem.enableBlend();
             Identifier background = selected ? SELECTED_TAB_SPRITE : TAB_SPRITE;
             int backgroundWidth = selected ? 31 : 28;
             int sourceWidth = selected ? 35 : 30;
             // Both sprites are 35x27; the unselected tab has five transparent columns on the right.
             // Crop only the flat center to preserve the borders and the selected tab's panel join.
-            graphics.blitSprite(background, 35, 27, 0, 0,
-                    getX(), getY(), backgroundWidth - 3, TAB_HEIGHT);
-            graphics.blitSprite(background, 35, 27, sourceWidth - 3, 0,
-                    getX() + backgroundWidth - 3, getY(), 3, TAB_HEIGHT);
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, background, 35, 27, 0, 0, getX(), getY(), backgroundWidth - 3, TAB_HEIGHT);
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, background, 35, 27, sourceWidth - 3, 0, getX() + backgroundWidth - 3, getY(), 3, TAB_HEIGHT);
             if (option.logo() != null) {
                 // UVs cover the full image, independently of its pixel dimensions.
-                graphics.blit(option.logo(), getX() + 8, getY() + 5, 0, 0, 16, 16, 16, 16);
+                graphics.blit(RenderPipelines.GUI_TEXTURED, option.logo(), getX() + 8, getY() + 5, 0, 0, 16, 16, 16, 16);
             } else {
-                graphics.renderItem(option.icon(), getX() + 8, getY() + 5);
+                graphics.item(option.icon(), getX() + 8, getY() + 5);
             }
             if (isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()) {
-                graphics.renderOutline(getX() + 5, getY() + 3, 22, 20, 0xFFFFFFFF);
+                graphics.outline(getX() + 5, getY() + 3, 22, 20, 0xFFFFFFFF);
             }
         }
     }

@@ -36,6 +36,6 @@ public class RefitKey {
         if (iGun != null && iGun.hasAttachmentLock(player.getMainHandItem())) {
             return;
         }
-        mc.setScreen(new GunRefitScreen());
+        mc.gui.setScreen(new GunRefitScreen());
     }
 }

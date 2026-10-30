@@ -1,5 +1,7 @@
 package com.tacz.guns.client.tooltip;
 
+import com.tacz.guns.client.gui.GuiCompat;
+
 import com.tacz.guns.api.item.IAmmoBox;
 import com.tacz.guns.inventory.tooltip.AmmoBoxTooltip;
 import net.minecraft.client.gui.Font;
@@ -27,7 +29,7 @@ public class ClientAmmoBoxTooltip implements ClientTooltipComponent {
     }
 
     @Override
-    public int getHeight() {
+    public int getHeight(Font font) {
         return 28;
     }
 
@@ -37,13 +39,13 @@ public class ClientAmmoBoxTooltip implements ClientTooltipComponent {
     }
 
     @Override
-    public void renderText(Font font, int pX, int pY, Matrix4f matrix4f, MultiBufferSource.BufferSource bufferSource) {
-        font.drawInBatch(ammoName, pX + 20, pY + 4, 0xffaa00, false, matrix4f, bufferSource, Font.DisplayMode.NORMAL, 0, 0xF000F0);
-        font.drawInBatch(count, pX + 20, pY + 15, 0x666666, false, matrix4f, bufferSource, Font.DisplayMode.NORMAL, 0, 0xF000F0);
+    public void extractText(GuiGraphicsExtractor graphics, Font font, int pX, int pY) {
+        graphics.text(font, ammoName, (int) (pX + 20), (int) (pY + 4), GuiCompat.textColor(0xffaa00), false);
+        graphics.text(font, count, (int) (pX + 20), (int) (pY + 15), GuiCompat.textColor(0x666666), false);
     }
 
     @Override
-    public void renderImage(Font pFont, int pX, int pY, GuiGraphicsExtractor pGuiGraphics) {
-        pGuiGraphics.renderItem(ammo, pX, pY + 5);
+    public void extractImage(Font pFont, int pX, int pY, int width, int height, GuiGraphicsExtractor pGuiGraphics) {
+        pGuiGraphics.item(ammo, pX, pY + 5);
     }
 }

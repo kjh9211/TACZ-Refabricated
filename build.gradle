@@ -124,8 +124,8 @@ dependencies {
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
     annotationProcessor 'com.google.code.findbugs:jsr305:3.0.2'
 
-    // TODO(26.3): SBM 尚无 26.3 版本，需要单独移植后替换此 1.21.1 jar（intermediary 映射，无法在 26.3 运行）
-    compileOnly "libs:simplebedrockmodel-fabric:2.6.1.2+mc1.21.1"
+    // SBM 26.3 移植版（libs/，源码见 SimpleBedrockModel-Fabric 的 26.3 分支）
+    implementation(include("libs:simplebedrockmodel-fabric:2.6.1.2+mc26.3"))
     implementation("com.maydaymemory:mae:1.1.4") {
         exclude group: 'com.google.code.findbugs', module: 'jsr305'
         exclude group: 'it.unimi.dsi', module: 'fastutil'

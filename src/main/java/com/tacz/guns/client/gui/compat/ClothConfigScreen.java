@@ -1,5 +1,11 @@
 package com.tacz.guns.client.gui.compat;
 
+import net.minecraft.client.gui.TextAlignment;
+
+import java.net.URI;
+
+import com.mojang.blaze3d.Blaze3D;
+
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -32,26 +38,26 @@ public class ClothConfigScreen extends Screen {
                         .bounds(posX, posY - 15, 200, 20).build()
         );
         this.addRenderableWidget(
-                Button.builder(CommonComponents.GUI_BACK, b -> Minecraft.getInstance().setScreen(this.lastScreen))
+                Button.builder(CommonComponents.GUI_BACK, b -> Minecraft.getInstance().gui.setScreen(this.lastScreen))
                         .bounds(posX, posY + 50, 200, 20).build()
         );
     }
 
     @Override
-    public void render(@NotNull GuiGraphicsExtractor gui, int pMouseX, int pMouseY, float pPartialTick) {
-        this.renderBackground(gui, pMouseX, pMouseY, pPartialTick);
-        this.message.renderCentered(gui, this.width / 2, 80);
-        super.render(gui, pMouseX, pMouseY, pPartialTick);
+    public void extractRenderState(@NotNull GuiGraphicsExtractor gui, int pMouseX, int pMouseY, float pPartialTick) {
+        this.extractBackground(gui, pMouseX, pMouseY, pPartialTick);
+        this.message.visitLines(TextAlignment.CENTER, this.width / 2, 80, this.font.lineHeight, gui.textRenderer());
+        super.extractRenderState(gui, pMouseX, pMouseY, pPartialTick);
     }
 
     private void openUrl(String url) {
         if (StringUtils.isNotBlank(url) && minecraft != null) {
-            minecraft.setScreen(new ConfirmLinkScreen(yes -> {
+            minecraft.gui.setScreen(new ConfirmLinkScreen(yes -> {
                 if (yes) {
-                    Util.getPlatform().openUri(url);
+                    Blaze3D.openUri(URI.create(url));
                 }
-                minecraft.setScreen(this);
-            }, url, true));
+                minecraft.gui.setScreen(this);
+            }, URI.create(url), true));
         }
     }
 }

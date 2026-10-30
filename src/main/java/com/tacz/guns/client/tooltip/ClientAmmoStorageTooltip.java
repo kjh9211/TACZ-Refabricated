@@ -1,5 +1,7 @@
 package com.tacz.guns.client.tooltip;
 
+import com.tacz.guns.client.gui.GuiCompat;
+
 import com.tacz.guns.inventory.tooltip.AmmoStorageTooltip;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
@@ -18,7 +20,7 @@ public class ClientAmmoStorageTooltip implements ClientTooltipComponent {
     }
 
     @Override
-    public int getHeight() {
+    public int getHeight(Font font) {
         int height = tooltip.getEntries().size() * ENTRY_HEIGHT;
         return tooltip.getHidden() > 0 ? height + 10 : height;
     }
@@ -37,23 +39,23 @@ public class ClientAmmoStorageTooltip implements ClientTooltipComponent {
     }
 
     @Override
-    public void renderText(Font font, int x, int y, Matrix4f matrix, MultiBufferSource.BufferSource bufferSource) {
+    public void extractText(GuiGraphicsExtractor graphics, Font font, int x, int y) {
         int yOffset = y;
         for (AmmoStorageTooltip.Entry entry : tooltip.getEntries()) {
-            font.drawInBatch(entry.getAmmoName(), x + 20, yOffset + 4, 0xffaa00, false, matrix, bufferSource, Font.DisplayMode.NORMAL, 0, 0xF000F0);
-            font.drawInBatch(getCount(entry), x + 20, yOffset + 15, 0x666666, false, matrix, bufferSource, Font.DisplayMode.NORMAL, 0, 0xF000F0);
+            graphics.text(font, entry.getAmmoName(), (int) (x + 20), (int) (yOffset + 4), GuiCompat.textColor(0xffaa00), false);
+            graphics.text(font, getCount(entry), (int) (x + 20), (int) (yOffset + 15), GuiCompat.textColor(0x666666), false);
             yOffset += ENTRY_HEIGHT;
         }
         if (tooltip.getHidden() > 0) {
-            font.drawInBatch(getHidden(), x, yOffset, 0x9e9e9e, false, matrix, bufferSource, Font.DisplayMode.NORMAL, 0, 0xF000F0);
+            graphics.text(font, getHidden(), (int) (x), (int) (yOffset), GuiCompat.textColor(0x9e9e9e), false);
         }
     }
 
     @Override
-    public void renderImage(Font font, int x, int y, GuiGraphicsExtractor guiGraphics) {
+    public void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor guiGraphics) {
         int yOffset = y;
         for (AmmoStorageTooltip.Entry entry : tooltip.getEntries()) {
-            guiGraphics.renderItem(entry.ammo(), x, yOffset + 5);
+            guiGraphics.item(entry.ammo(), x, yOffset + 5);
             yOffset += ENTRY_HEIGHT;
         }
     }

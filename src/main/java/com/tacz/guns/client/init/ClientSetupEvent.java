@@ -5,6 +5,7 @@ import com.tacz.guns.GunMod;
 import com.tacz.guns.api.client.other.ThirdPersonManager;
 import com.tacz.guns.client.gui.overlay.*;
 import com.tacz.guns.client.input.GunInputHandler;
+import com.tacz.guns.client.gui.GunSmithPreviewRenderer;
 import com.tacz.guns.client.renderer.scope.ScopeRenderer;
 import com.tacz.guns.client.resource.ClientAssetsManager;
 import com.tacz.guns.client.sound.SoundPlayManager;
@@ -24,7 +25,7 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -50,6 +51,7 @@ public class ClientSetupEvent {
 
     public static void onRegisterShaders() {
         ScopeRenderer.init();
+        GunSmithPreviewRenderer.register();
     }
 
     public static void registerKeyMappings() {
@@ -81,11 +83,11 @@ public class ClientSetupEvent {
 
     public static void registerGuiOverlays() {
         // 注册 HUD
-        HudRenderCallback.EVENT.register(GunHudOverlay.INSTANCE::render);
-        HudRenderCallback.EVENT.register(HeatBarOverlay.INSTANCE::render);
-        HudRenderCallback.EVENT.register(KillAmountOverlay.INSTANCE::render);
-        HudRenderCallback.EVENT.register(InteractKeyTextOverlay.INSTANCE::render);
-        HudRenderCallback.EVENT.register(DisplayCaseLockHintOverlay.INSTANCE::render);
+        HudElementRegistry.addLast(hudId("gun_hud"), GunHudOverlay.INSTANCE);
+        HudElementRegistry.addLast(hudId("heat_bar"), HeatBarOverlay.INSTANCE);
+        HudElementRegistry.addLast(hudId("kill_amount"), KillAmountOverlay.INSTANCE);
+        HudElementRegistry.addLast(hudId("interact_key_text"), InteractKeyTextOverlay.INSTANCE);
+        HudElementRegistry.addLast(hudId("display_case_lock_hint"), DisplayCaseLockHintOverlay.INSTANCE);
     }
 
     public static void onClientSetup() {
@@ -137,5 +139,9 @@ public class ClientSetupEvent {
         if (PlayerAnimatorCompat.isInstalled()) {
             PlayerAnimatorCompat.registerReloadListener(clientRegistry::registerReloadListener);
         }
+    }
+
+    private static Identifier hudId(String path) {
+        return Identifier.fromNamespaceAndPath(GunMod.MOD_ID, path);
     }
 }

@@ -1,5 +1,8 @@
 package com.tacz.guns.client.gui.overlay;
 
+import com.tacz.guns.client.gui.GuiCompat;
+
+import org.joml.Matrix3x2fStack;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator;
@@ -9,20 +12,20 @@ import com.tacz.guns.util.time.GunTime;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.LayeredDraw;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
-public class KillAmountOverlay implements LayeredDraw.Layer {
+public class KillAmountOverlay implements HudElement {
     private static long killTimestamp = -1L;
     private static int killAmount = 0;
 
     public static final KillAmountOverlay INSTANCE = new KillAmountOverlay();
 
     @Override
-    public void render(GuiGraphicsExtractor graphics, @NotNull DeltaTracker deltaTracker) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, @NotNull DeltaTracker deltaTracker) {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
 
@@ -61,18 +64,15 @@ public class KillAmountOverlay implements LayeredDraw.Layer {
         }
         int color = Mth.hsvToRgb(hue, 0.75f, 1) + (alpha << 24);
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
 
-        PoseStack poseStack = graphics.pose();
+        Matrix3x2fStack poseStack = graphics.pose();
 
-        poseStack.pushPose();
+        poseStack.pushMatrix();
         {
-            poseStack.scale(0.5f, 0.5f, 1);
-            graphics.drawString(mc.font, text, (int) (width - fontWith / 2.0f), (height - 45) * 2 - 1, color);
+            poseStack.scale(0.5f, 0.5f);
+            graphics.text(mc.font, text, (int) (width - fontWith / 2.0f), (height - 45) * 2 - 1, GuiCompat.textColor(color));
         }
-        poseStack.popPose();
-        RenderSystem.disableBlend();
+        poseStack.popMatrix();
     }
 
     public static void markTimestamp() {

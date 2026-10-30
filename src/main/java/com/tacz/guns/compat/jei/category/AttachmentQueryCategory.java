@@ -1,5 +1,7 @@
 package com.tacz.guns.compat.jei.category;
 
+import com.tacz.guns.client.gui.GuiCompat;
+
 import com.tacz.guns.GunMod;
 import com.tacz.guns.compat.jei.entry.AttachmentQueryEntry;
 import com.tacz.guns.init.ModCreativeTabs;
@@ -40,7 +42,7 @@ public class AttachmentQueryCategory implements IRecipeCategory<AttachmentQueryE
         List<ItemStack> extraAllowGunStacks = entry.getExtraAllowGunStacks();
         if (!extraAllowGunStacks.isEmpty()) {
             Font font = Minecraft.getInstance().font;
-            guiGraphics.drawString(font, Component.translatable("jei.tacz.attachment_query.more"), 128, 134, 0x555555, false);
+            guiGraphics.text(font, Component.translatable("jei.tacz.attachment_query.more"), 128, 134, GuiCompat.textColor(0x555555), false);
         }
     }
 

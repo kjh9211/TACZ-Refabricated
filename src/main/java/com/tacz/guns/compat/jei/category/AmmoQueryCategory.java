@@ -1,5 +1,7 @@
 package com.tacz.guns.compat.jei.category;
 
+import com.tacz.guns.client.gui.GuiCompat;
+
 import com.tacz.guns.GunMod;
 import com.tacz.guns.compat.jei.entry.AmmoQueryEntry;
 import com.tacz.guns.init.ModCreativeTabs;
@@ -37,10 +39,10 @@ public class AmmoQueryCategory implements IRecipeCategory<AmmoQueryEntry> {
     public void draw(AmmoQueryEntry entry, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
         Font font = Minecraft.getInstance().font;
         Component gunsLabel = Component.translatable("jei.tacz.ammo_query.guns", entry.getTotalGunCount());
-        guiGraphics.drawString(font, gunsLabel, (WIDTH - font.width(gunsLabel)) / 2, 22, 0x555555, false);
+        guiGraphics.text(font, gunsLabel, (WIDTH - font.width(gunsLabel)) / 2, 22, GuiCompat.textColor(0x555555), false);
         if (entry.getPageCount() > 1) {
             Component page = Component.translatable("jei.tacz.ammo_query.page", entry.getPageNumber(), entry.getPageCount());
-            guiGraphics.drawString(font, page, (WIDTH - font.width(page)) / 2, 145, 0x555555, false);
+            guiGraphics.text(font, page, (WIDTH - font.width(page)) / 2, 145, GuiCompat.textColor(0x555555), false);
         }
     }
 

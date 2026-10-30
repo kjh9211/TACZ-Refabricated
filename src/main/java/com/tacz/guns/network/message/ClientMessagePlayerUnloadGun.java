@@ -49,7 +49,7 @@ public class ClientMessagePlayerUnloadGun implements CustomPacketPayload {
                 return;
             }
             if (!player.isAlive() || player.isSpectator()
-                    || message.slot < 0 || message.slot >= 9 || player.getInventory().selected != message.slot) {
+                    || message.slot < 0 || message.slot >= 9 || player.getInventory().getSelectedSlot() != message.slot) {
                 showCannotUnload(player);
                 return;
             }

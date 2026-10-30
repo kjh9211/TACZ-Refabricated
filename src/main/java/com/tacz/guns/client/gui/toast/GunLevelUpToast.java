@@ -1,5 +1,7 @@
 package com.tacz.guns.client.gui.toast;
 
+import net.minecraft.client.gui.Font;
+
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -23,9 +25,20 @@ public class GunLevelUpToast implements Toast {
         this.subTitle = subtitle;
     }
 
-    @NotNull
+    private Visibility visibility = Visibility.SHOW;
+
     @Override
-    public Visibility render(@NotNull GuiGraphicsExtractor gui, ToastManager toastComponent, long timeSinceLastVisible) {
+    public Visibility getWantedVisibility() {
+        return visibility;
+    }
+
+    @Override
+    public void update(ToastManager manager, long timeSinceLastVisible) {
+        visibility = timeSinceLastVisible >= 5000L ? Visibility.HIDE : Visibility.SHOW;
+    }
+
+    @Override
+    public void extractRenderState(@NotNull GuiGraphicsExtractor gui, Font font, long timeSinceLastVisible) {
         // todo 这个类没有实际使用，先不管了
 //        RenderSystem.setShader(GameRenderer::getPositionTexShader);
 //        RenderSystem.setShaderTexture(0, TEXTURE);
@@ -58,6 +71,5 @@ public class GunLevelUpToast implements Toast {
 //            }
 //        }
 //        toastComponent.getMinecraft().getItemRenderer().renderAndDecorateFakeItem(this.icon, 8, 8);
-        return timeSinceLastVisible >= 5000L ? Visibility.HIDE : Visibility.SHOW;
     }
 }

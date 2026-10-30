@@ -1,5 +1,7 @@
 package com.tacz.guns.compat.jei.category;
 
+import com.tacz.guns.client.gui.GuiCompat;
+
 import com.tacz.guns.GunMod;
 import com.tacz.guns.compat.jei.entry.GunAmmoQueryEntry;
 import com.tacz.guns.init.ModCreativeTabs;
@@ -36,7 +38,7 @@ public class GunAmmoQueryCategory implements IRecipeCategory<GunAmmoQueryEntry> 
     @Override
     public void draw(GunAmmoQueryEntry entry, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
         Font font = Minecraft.getInstance().font;
-        guiGraphics.drawString(font, AMMO_LABEL, (WIDTH - font.width(AMMO_LABEL)) / 2, 24, 0x555555, false);
+        guiGraphics.text(font, AMMO_LABEL, (WIDTH - font.width(AMMO_LABEL)) / 2, 24, GuiCompat.textColor(0x555555), false);
     }
 
     @Override

@@ -67,7 +67,7 @@ public class LocalPlayerUnload {
         if (Minecraft.getInstance().gameMode != null) {
             Minecraft.getInstance().gameMode.ensureHasSentCarriedItem();
         }
-        ClientPlayNetworking.send(new ClientMessagePlayerUnloadGun(player.getInventory().selected, gunId));
+        ClientPlayNetworking.send(new ClientMessagePlayerUnloadGun(player.getInventory().getSelectedSlot(), gunId));
     }
 
     private void showCannotUnload() {

@@ -1,5 +1,7 @@
 package com.tacz.guns.client.gui.components.refit;
 
+import com.tacz.guns.client.gui.GuiCompat;
+
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.item.IGun;
@@ -76,7 +78,7 @@ public final class GunPropertyDiagrams {
                 fireModeText.append(Component.translatable("gui.tacz.gun_refit.property_diagrams.unknown"));
             }
 
-            graphics.drawString(font, fireModeText, nameTextStartX + 12, yOffset[0], fontColor, false);
+            graphics.text(font, fireModeText, nameTextStartX + 12, yOffset[0], GuiCompat.textColor(fontColor), false);
 
             yOffset[0] += 10;
 
@@ -84,10 +86,10 @@ public final class GunPropertyDiagrams {
             // 弹匣容量
             if (iGun.useInventoryAmmo(gunItem)) {
                 // 如果使用背包直读，则直接显示满条和 INV 的标注
-                graphics.drawString(font, Component.translatable("gui.tacz.gun_refit.property_diagrams.ammo_capacity"), nameTextStartX, yOffset[0], fontColor, false);
+                graphics.text(font, Component.translatable("gui.tacz.gun_refit.property_diagrams.ammo_capacity"), nameTextStartX, yOffset[0], GuiCompat.textColor(fontColor), false);
                 graphics.fill(barStartX, yOffset[0] + 2, barEndX, yOffset[0] + 6, barBackgroundColor);
                 graphics.fill(barStartX, yOffset[0] + 2, barStartX + barMaxWidth, yOffset[0] + 6, barBaseColor);
-                graphics.drawString(font, Component.literal("INV"), valueTextStartX, yOffset[0], fontColor, false);
+                graphics.text(font, Component.literal("INV"), valueTextStartX, yOffset[0], GuiCompat.textColor(fontColor), false);
             } else {
                 int barrelBulletAmount = (iGun.hasBulletInBarrel(gunItem) && index.getGunData().getBolt() != Bolt.OPEN_BOLT) ? 1 : 0;
                 int ammoAmount = gunData.getAmmoAmount() + barrelBulletAmount;
@@ -97,15 +99,15 @@ public final class GunPropertyDiagrams {
                 int addAmmoCount = Math.max(maxAmmoCount - ammoAmount, 0);
                 int addAmmoCountLength = (int) (barMaxWidth * addAmmoCount / 100.0);
 
-                graphics.drawString(font, Component.translatable("gui.tacz.gun_refit.property_diagrams.ammo_capacity"), nameTextStartX, yOffset[0], fontColor, false);
+                graphics.text(font, Component.translatable("gui.tacz.gun_refit.property_diagrams.ammo_capacity"), nameTextStartX, yOffset[0], GuiCompat.textColor(fontColor), false);
                 graphics.fill(barStartX, yOffset[0] + 2, barEndX, yOffset[0] + 6, barBackgroundColor);
                 graphics.fill(barStartX, yOffset[0] + 2, ammoLength, yOffset[0] + 6, barBaseColor);
                 if (addAmmoCount > 0) {
                     int barRight = Math.min(ammoLength + addAmmoCountLength, barEndX);
                     graphics.fill(ammoLength, yOffset[0] + 2, barRight, yOffset[0] + 6, barPositivelyColor);
-                    graphics.drawString(font, String.format("%d §a(+%d)", ammoAmount, addAmmoCount), valueTextStartX, yOffset[0], fontColor, false);
+                    graphics.text(font, String.format("%d §a(+%d)", ammoAmount, addAmmoCount), valueTextStartX, yOffset[0], GuiCompat.textColor(fontColor), false);
                 } else {
-                    graphics.drawString(font, String.format("%d", ammoAmount), valueTextStartX, yOffset[0], fontColor, false);
+                    graphics.text(font, String.format("%d", ammoAmount), valueTextStartX, yOffset[0], GuiCompat.textColor(fontColor), false);
                 }
             }
 
@@ -118,10 +120,10 @@ public final class GunPropertyDiagrams {
             int sprintLength = (int) (barStartX + barMaxWidth * sprintTimePercent);
             String sprintValueText = String.format("%.2fs", sprintTime);
 
-            graphics.drawString(font, Component.translatable("gui.tacz.gun_refit.property_diagrams.sprint_time"), nameTextStartX, yOffset[0], fontColor, false);
+            graphics.text(font, Component.translatable("gui.tacz.gun_refit.property_diagrams.sprint_time"), nameTextStartX, yOffset[0], GuiCompat.textColor(fontColor), false);
             graphics.fill(barStartX, yOffset[0] + 2, barEndX, yOffset[0] + 6, barBackgroundColor);
             graphics.fill(barStartX, yOffset[0] + 2, sprintLength, yOffset[0] + 6, barBaseColor);
-            graphics.drawString(font, sprintValueText, valueTextStartX, yOffset[0], fontColor, false);
+            graphics.text(font, sprintValueText, valueTextStartX, yOffset[0], GuiCompat.textColor(fontColor), false);
 
             yOffset[0] += 10;
 
@@ -139,19 +141,19 @@ public final class GunPropertyDiagrams {
                 int defaultLength = (int) (barStartX + barMaxWidth * defaultPercent);
                 int modifierLength = Mth.clamp(defaultLength + (int) (barMaxWidth * modifierPercent), barStartX, barEndX);
 
-                graphics.drawString(font, Component.translatable(titleKey), nameTextStartX, yOffset[0], fontColor, false);
+                graphics.text(font, Component.translatable(titleKey), nameTextStartX, yOffset[0], GuiCompat.textColor(fontColor), false);
                 graphics.fill(barStartX, yOffset[0] + 2, barEndX, yOffset[0] + 6, barBackgroundColor);
                 graphics.fill(barStartX, yOffset[0] + 2, defaultLength, yOffset[0] + 6, barBaseColor);
                 if (modifier > 0) {
                     int barColor = positivelyBetter ? barPositivelyColor : barNegativeColor;
                     graphics.fill(defaultLength, yOffset[0] + 2, modifierLength, yOffset[0] + 6, barColor);
-                    graphics.drawString(font, positivelyString, valueTextStartX, yOffset[0], fontColor, false);
+                    graphics.text(font, positivelyString, valueTextStartX, yOffset[0], GuiCompat.textColor(fontColor), false);
                 } else if (modifier < 0) {
                     int barColor = positivelyBetter ? barNegativeColor : barPositivelyColor;
                     graphics.fill(modifierLength, yOffset[0] + 2, defaultLength, yOffset[0] + 6, barColor);
-                    graphics.drawString(font, negativeString, valueTextStartX, yOffset[0], fontColor, false);
+                    graphics.text(font, negativeString, valueTextStartX, yOffset[0], GuiCompat.textColor(fontColor), false);
                 } else {
-                    graphics.drawString(font, defaultString, valueTextStartX, yOffset[0], fontColor, false);
+                    graphics.text(font, defaultString, valueTextStartX, yOffset[0], GuiCompat.textColor(fontColor), false);
                 }
                 yOffset[0] += 10;
             }));

@@ -124,37 +124,37 @@ public class GunRefitScreen extends Screen {
     }
 
     @Override
-    protected void renderBlurredBackground(float partialTick) { }
+    protected void extractBlurredBackground(GuiGraphicsExtractor graphics) { }
 
     @Override
-    public void renderBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
 
     }
 
     @Override
-    public void render(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float pPartialTick) {
-        super.render(graphics, mouseX, mouseY, pPartialTick);
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float pPartialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, pPartialTick);
 
         if (!HIDE_GUN_PROPERTY_DIAGRAMS) {
             GunPropertyDiagrams.draw(graphics, font, 11, 11);
         }
 
         ((ScreenAccessor) this).tacz$getRenderables().stream().filter(w -> w instanceof IComponentTooltip).forEach(w -> ((IComponentTooltip) w)
-                .renderTooltip(component -> graphics.renderComponentTooltip(font, component, mouseX, mouseY)));
+                .renderTooltip(component -> graphics.setComponentTooltipForNextFrame(font, component, mouseX, mouseY)));
         ((ScreenAccessor) this).tacz$getRenderables().stream().filter(w -> w instanceof IStackTooltip).forEach(w -> ((IStackTooltip) w)
                 .renderTooltip(stack -> renderAttachmentTooltip(graphics, stack, mouseX, mouseY)));
     }
 
     private void renderAttachmentTooltip(GuiGraphicsExtractor graphics, ItemStack stack, int mouseX, int mouseY) {
         if (!isBuiltinOemAttachment(stack)) {
-            graphics.renderTooltip(font, stack, mouseX, mouseY);
+            graphics.setTooltipForNextFrame(font, stack, mouseX, mouseY);
             return;
         }
-        List<Component> tooltip = getTooltipFromItem(Screens.getClient(this), stack);
+        List<Component> tooltip = getTooltipFromItem(Screens.getMinecraft(this), stack);
         if (!tooltip.isEmpty()) {
             tooltip.set(0, tooltip.get(0).copy().append(Component.translatable("gui.tacz.refit.builtin_suffix")));
         }
-        graphics.renderTooltip(font, tooltip, stack.getTooltipImage()/*, stack*/, mouseX, mouseY);
+        graphics.setTooltipForNextFrame(font, tooltip, stack.getTooltipImage()/*, stack*/, mouseX, mouseY);
     }
 
     @Override
@@ -163,7 +163,7 @@ public class GunRefitScreen extends Screen {
     }
 
     private void addInventoryAttachmentButtons() {
-        LocalPlayer player = Screens.getClient(this).player;
+        LocalPlayer player = Screens.getMinecraft(this).player;
         if (RefitTransform.getCurrentTransformType() == AttachmentType.NONE || player == null) {
             return;
         }
@@ -215,14 +215,14 @@ public class GunRefitScreen extends Screen {
                         return;
                     }
                     SoundPlayManager.playerRefitSound(attachmentStack, player, SoundManager.INSTALL_SOUND);
-                    ClientMessageInstallVirtualAttachment message = new ClientMessageInstallVirtualAttachment(inventory.selected, attachmentType, attachment.getAttachmentId(attachmentStack));
+                    ClientMessageInstallVirtualAttachment message = new ClientMessageInstallVirtualAttachment(inventory.getSelectedSlot(), attachmentType, attachment.getAttachmentId(attachmentStack));
                     ClientPlayNetworking.send(message);
                 });
             } else {
                 button = new InventoryAttachmentSlot(startX, currentY, entry.slotIndex(), inventory, b -> {
                     int slotIndex = ((InventoryAttachmentSlot) b).getSlotIndex();
                     SoundPlayManager.playerRefitSound(inventory.getItem(slotIndex), player, SoundManager.INSTALL_SOUND);
-                    ClientMessageRefitGun message = new ClientMessageRefitGun(slotIndex, inventory.selected, attachmentType);
+                    ClientMessageRefitGun message = new ClientMessageRefitGun(slotIndex, inventory.getSelectedSlot(), attachmentType);
                     ClientPlayNetworking.send(message);
                 });
             }
@@ -251,7 +251,7 @@ public class GunRefitScreen extends Screen {
     }
 
     private void addAttachmentTypeButtons() {
-        LocalPlayer player = Screens.getClient(this).player;
+        LocalPlayer player = Screens.getMinecraft(this).player;
         if (player == null) {
             return;
         }
@@ -270,14 +270,14 @@ public class GunRefitScreen extends Screen {
                             .ifPresent(laserConfig -> {
                                 if (laserConfig.canEdit()) {
                                     // 添加镭射颜色选择器
-                                    HSVSliderGroup hsvSliderGroup = new HSVSliderGroup(width-140, height-64, 120, 16, inventory, inventory.selected, AttachmentType.NONE);
+                                    HSVSliderGroup hsvSliderGroup = new HSVSliderGroup(width-140, height-64, 120, 16, inventory, inventory.getSelectedSlot(), AttachmentType.NONE);
                                     this.addRenderableWidget(hsvSliderGroup.getHueSlider());
                                     this.addRenderableWidget(hsvSliderGroup.getSaturationSlider());
                                 }});
                 }
                 continue;
             }
-            GunAttachmentSlot button = new GunAttachmentSlot(startX, startY, type, inventory.selected, inventory, b -> {
+            GunAttachmentSlot button = new GunAttachmentSlot(startX, startY, type, inventory.getSelectedSlot(), inventory, b -> {
                 AttachmentType buttonType = ((GunAttachmentSlot) b).getType();
                 // 如果这个槽位不允许安装配件，则默认退回概览，不选中槽位。
                 if (!((GunAttachmentSlot) b).isAllow()) {
@@ -312,7 +312,7 @@ public class GunRefitScreen extends Screen {
                         int freeSlot = inventory.getFreeSlot();
                         if (freeSlot != -1 || VirtualOemAttachment.isMarked(attachmentItem)) {
                             SoundPlayManager.playerRefitSound(attachmentItem, player, SoundManager.UNINSTALL_SOUND);
-                            ClientMessageUnloadAttachment message = new ClientMessageUnloadAttachment(inventory.selected, RefitTransform.getCurrentTransformType());
+                            ClientMessageUnloadAttachment message = new ClientMessageUnloadAttachment(inventory.getSelectedSlot(), RefitTransform.getCurrentTransformType());
                             ClientPlayNetworking.send(message);
                         } else {
                             player.sendSystemMessage(Component.translatable("gui.tacz.gun_refit.unload.no_space"));
@@ -330,7 +330,7 @@ public class GunRefitScreen extends Screen {
                                 .ifPresent(laserConfig -> {
                                     if (laserConfig.canEdit()) {
                                         // 添加镭射颜色选择器
-                                        HSVSliderGroup hsvSliderGroup = new HSVSliderGroup(width-140, height-64, 120, 16, inventory, inventory.selected, type);
+                                        HSVSliderGroup hsvSliderGroup = new HSVSliderGroup(width-140, height-64, 120, 16, inventory, inventory.getSelectedSlot(), type);
                                         this.addRenderableWidget(hsvSliderGroup.getHueSlider());
                                         this.addRenderableWidget(hsvSliderGroup.getSaturationSlider());
                                     }});
@@ -361,7 +361,7 @@ public class GunRefitScreen extends Screen {
                 ? Component.literal("> ").append(Component.translatable("gui.tacz.refit.variant_default"))
                 : Component.translatable("gui.tacz.refit.variant_default");
         this.addRenderableWidget(new FlatColorButton(x, y, VARIANT_BUTTON_WIDTH, VARIANT_BUTTON_HEIGHT, standardLabel, b -> {
-            ClientPlayNetworking.send(new ClientMessageSetAttachmentVariant(inventory.selected, type, null));
+            ClientPlayNetworking.send(new ClientMessageSetAttachmentVariant(inventory.getSelectedSlot(), type, null));
             this.init();
         }));
         int currentY = y + VARIANT_BUTTON_HEIGHT + VARIANT_BUTTON_SPACING;
@@ -370,7 +370,7 @@ public class GunRefitScreen extends Screen {
             Component name = Component.translatable(entry.getValue().getPojo().getName());
             Component label = variantId.equals(current) ? Component.literal("> ").append(name) : name;
             this.addRenderableWidget(new FlatColorButton(x, currentY, VARIANT_BUTTON_WIDTH, VARIANT_BUTTON_HEIGHT, label, b -> {
-                ClientPlayNetworking.send(new ClientMessageSetAttachmentVariant(inventory.selected, type, variantId));
+                ClientPlayNetworking.send(new ClientMessageSetAttachmentVariant(inventory.getSelectedSlot(), type, variantId));
                 this.init();
             }));
             currentY += VARIANT_BUTTON_HEIGHT + VARIANT_BUTTON_SPACING;
@@ -378,7 +378,7 @@ public class GunRefitScreen extends Screen {
     }
 
     private void addSlotAdapterButtons(AttachmentType type, ItemStack attachmentItem, Inventory inventory, int x, int y) {
-        ItemStack gunItem = inventory.getItem(inventory.selected);
+        ItemStack gunItem = inventory.getItem(inventory.getSelectedSlot());
         List<Map.Entry<Identifier, CommonSlotAdapterIndex>> adapters = SlotAdapterHelper.getAvailableSlotAdapters(gunItem, type);
         if (adapters.isEmpty()) {
             return;
@@ -403,7 +403,7 @@ public class GunRefitScreen extends Screen {
                 : Component.translatable("gui.tacz.refit.adapter_none");
         FlatColorButton noneButton = new FlatColorButton(x, currentY, VARIANT_BUTTON_WIDTH, VARIANT_BUTTON_HEIGHT, noneLabel, b -> {
             currentPage = 0;
-            ClientPlayNetworking.send(new ClientMessageSetSlotAdapter(inventory.selected, type, null));
+            ClientPlayNetworking.send(new ClientMessageSetSlotAdapter(inventory.getSelectedSlot(), type, null));
             this.init();
         });
         if (currentAttachmentId != null && !SlotAdapterHelper.allowsDirectAttachment(gunItem, currentAttachmentId)) {
@@ -419,7 +419,7 @@ public class GunRefitScreen extends Screen {
             Component label = adapterId.equals(current) ? Component.literal("> ").append(name) : name;
             FlatColorButton adapterButton = new FlatColorButton(x, currentY, VARIANT_BUTTON_WIDTH, VARIANT_BUTTON_HEIGHT, label, b -> {
                 currentPage = 0;
-                ClientPlayNetworking.send(new ClientMessageSetSlotAdapter(inventory.selected, type, adapterId));
+                ClientPlayNetworking.send(new ClientMessageSetSlotAdapter(inventory.getSelectedSlot(), type, adapterId));
                 this.init();
             });
             if (currentAttachmentId != null && !entry.getValue().allowsAttachment(currentAttachmentId)) {
@@ -434,11 +434,11 @@ public class GunRefitScreen extends Screen {
     @Override
     public void onClose() {
         // 关闭界面时，一次性上传所有的染色数据
-        LocalPlayer player = Screens.getClient(this).player;
+        LocalPlayer player = Screens.getMinecraft(this).player;
         if (player != null) {
             ItemStack gun = player.getMainHandItem();
             if (player.getMainHandItem().getItem() instanceof IGun) {
-                ClientMessageLaserColor message = new ClientMessageLaserColor(gun, player.getInventory().selected);
+                ClientMessageLaserColor message = new ClientMessageLaserColor(gun, player.getInventory().getSelectedSlot());
                 ClientPlayNetworking.send(message);
             }
         }
